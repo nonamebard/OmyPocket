@@ -1,0 +1,75 @@
+// Pocket — SSH into the Android phone in your pocket.
+
+#include <QDir>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QUrl>
+
+#include "backend.h"
+#include "cli.h"
+#include "theme.h"
+#include "translator.h"
+
+int main(int argc, char *argv[])
+{
+    QStringList arguments;
+    arguments.reserve(argc);
+    for (int i = 0; i < argc; ++i)
+        arguments << QString::fromLocal8Bit(argv[i]);
+    const QString command = arguments.value(1);
+    if (isCliCommand(command) || command == QLatin1String("--help") || command == QLatin1String("-h")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        QGuiApplication app(argc, argv);
+        QGuiApplication::setApplicationName(QStringLiteral("pocket"));
+        QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+        Translator translator;
+        app.installTranslator(&translator);
+        return runCli(arguments);
+    }
+
+    // `pocket open` is the window. Drop the word so Qt does not warn about it.
+    QVector<QByteArray> owned;
+    owned.append(arguments.value(0).toLocal8Bit());
+    for (int i = 1; i < arguments.size(); ++i) {
+        if (i == 1 && command == QLatin1String("open"))
+            continue;
+        owned.append(arguments.at(i).toLocal8Bit());
+    }
+    QVector<char *> av;
+    av.reserve(owned.size());
+    for (auto &item : owned)
+        av.append(item.data());
+    int count = int(av.size());
+
+    QGuiApplication app(count, av.data());
+    QGuiApplication::setApplicationName(QStringLiteral("pocket"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QGuiApplication::setOrganizationName(QStringLiteral("pocket"));
+    // Matches the window to pocket.desktop, so the compositor and the launcher
+    // pick up the installed icon.
+    QGuiApplication::setDesktopFileName(QStringLiteral("pocket"));
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("pocket")));
+
+    QQuickStyle::setStyle(QStringLiteral("Material"));
+
+    Translator translator;
+    app.installTranslator(&translator);
+
+    Theme theme;
+    Backend backend(QDir::homePath() + QStringLiteral("/.config/pocket/phone.json"));
+
+    QQmlApplicationEngine engine;
+    QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    QObject::connect(&translator, &Translator::changed, &backend, &Backend::retranslate);
+    engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
+    engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
+    if (engine.rootObjects().isEmpty())
+        return 1;
+
+    return app.exec();
+}

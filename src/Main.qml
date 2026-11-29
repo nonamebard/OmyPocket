@@ -1,0 +1,373 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: win
+    width: 840
+    height: 640
+    minimumWidth: 680
+    minimumHeight: 560
+    visible: true
+    title: "Pocket"
+    color: "#0e0e10"
+
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.roundedScale: theme.radius
+
+    property bool helpVisible: false
+    readonly property bool editing: userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus
+    readonly property color ink: "#f4f4f5"
+    readonly property color muted: "#9a9aa3"
+    readonly property color card: "#16161a"
+    readonly property color line: "#2c2c32"
+    readonly property color bad: "#ff7a70"
+
+    function markFor(state) {
+        if (state === "ready" || state === "open")
+            return theme.accent
+        if (state === "checking")
+            return muted
+        return bad
+    }
+
+    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: win.helpVisible = !win.helpVisible }
+    Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: Qt.quit() }
+    Shortcut { sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: helpVisible; onActivated: win.helpVisible = false }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectAuto() }
+    Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectUsb() }
+    Shortcut { sequence: "W"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectWifi() }
+    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.refresh() }
+    Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.copyCommand() }
+    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: !helpVisible; onActivated: userField.forceActiveFocus() }
+    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: !editing && backend.canUndo; onActivated: backend.undo() }
+    Shortcut { sequences: [StandardKey.Redo]; context: Qt.ApplicationShortcut; enabled: !editing && backend.canRedo; onActivated: backend.redo() }
+
+    component RouteCard: Rectangle {
+        property string title
+        property string primary
+        property string secondary
+        property color mark
+        property bool selected
+        signal chosen()
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        implicitHeight: body.implicitHeight + 28
+        radius: theme.radius
+        color: win.card
+        border.width: selected ? 2 : 1
+        border.color: selected ? theme.accent : win.line
+
+        ColumnLayout {
+            id: body
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 4
+
+            RowLayout {
+                spacing: 8
+                Rectangle {
+                    Layout.preferredWidth: 8
+                    Layout.preferredHeight: 8
+                    radius: 4
+                    color: mark
+                }
+                Label {
+                    text: title
+                    color: win.muted
+                    font.pixelSize: 13
+                    Layout.fillWidth: true
+                    elide: Text.ElideNone
+                }
+            }
+            Label {
+                text: primary
+                color: win.ink
+                font.pixelSize: 16
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+            Label {
+                text: secondary
+                color: mark
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+                visible: secondary !== ""
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: chosen()
+        }
+    }
+
+    component KeyHint: Row {
+        property string key
+        property string action
+        spacing: 6
+        Rectangle {
+            radius: Math.min(4, theme.radius)
+            color: "#222228"
+            implicitWidth: keyText.implicitWidth + 12
+            implicitHeight: keyText.implicitHeight + 6
+            Label {
+                id: keyText
+                anchors.centerIn: parent
+                text: key
+                color: win.ink
+                font.pixelSize: 12
+            }
+        }
+        Label {
+            text: action
+            color: win.muted
+            font.pixelSize: 12
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Item {
+        anchors.fill: parent
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        Flickable {
+            id: scroller
+            anchors.fill: parent
+            anchors.margins: 16
+            contentWidth: width
+            contentHeight: column.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+            ColumnLayout {
+                id: column
+                width: scroller.width
+                spacing: 8
+
+                Label {
+                    text: "Pocket"
+                    color: win.ink
+                    font.pixelSize: 28
+                    font.bold: true
+                }
+                Label {
+                    text: qsTr("SSH into your Android phone")
+                    color: win.muted
+                    font.pixelSize: 15
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+                    RouteCard {
+                        title: qsTr("USB")
+                        primary: backend.usbCaption
+                        secondary: backend.usbState === "ready" ? qsTr("Ready") : ""
+                        mark: win.markFor(backend.usbState)
+                        selected: backend.route === "usb"
+                        onChosen: backend.connectUsb()
+                    }
+                    RouteCard {
+                        title: qsTr("Wi-Fi")
+                        primary: backend.endpoint === "" ? backend.wifiCaption : backend.endpoint
+                        secondary: backend.endpoint === "" ? "" : backend.wifiCaption
+                        mark: win.markFor(backend.wifiState)
+                        selected: backend.route === "wifi"
+                        onChosen: backend.connectWifi()
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: connectRow.implicitHeight + 24
+                    radius: theme.radius
+                    color: win.card
+                    border.width: backend.route === "none" ? 1 : 2
+                    border.color: backend.route === "none" ? win.line : theme.accent
+
+                    RowLayout {
+                        id: connectRow
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 12
+
+                        Rectangle {
+                            radius: Math.min(4, theme.radius)
+                            color: theme.accent
+                            implicitWidth: spaceText.implicitWidth + 20
+                            implicitHeight: spaceText.implicitHeight + 12
+                            Label {
+                                id: spaceText
+                                anchors.centerIn: parent
+                                text: "Space"
+                                color: theme.accentForeground
+                                font.pixelSize: 14
+                                font.bold: true
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Label {
+                                text: qsTr("Connect")
+                                color: win.ink
+                                font.pixelSize: 18
+                                font.bold: true
+                            }
+                            Label {
+                                visible: backend.route !== "none"
+                                text: qsTr("Space connects over %1").arg(backend.routeName)
+                                color: win.muted
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: backend.connectAuto()
+                    }
+                }
+
+                TextEdit {
+                    visible: backend.command !== ""
+                    text: backend.command
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    color: win.ink
+                    font.family: "monospace"
+                    font.pixelSize: 13
+                    Layout.fillWidth: true
+                    // TextEdit inside a layout reports a huge implicit width
+                    // unless this is set, which then forces the window wide.
+                    Layout.maximumWidth: column.width
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+                        TextField {
+                            id: userField
+                            placeholderText: qsTr("User")
+                            Material.roundedScale: theme.radius
+                            Layout.fillWidth: true
+                            selectByMouse: true
+                            Binding on text {
+                                when: !userField.activeFocus
+                                value: backend.user
+                            }
+                            onTextEdited: backend.user = text
+                        }
+                        TextField {
+                            id: hostField
+                            placeholderText: qsTr("Host")
+                            Material.roundedScale: theme.radius
+                            Layout.fillWidth: true
+                            selectByMouse: true
+                            Binding on text {
+                                when: !hostField.activeFocus
+                                value: backend.host
+                            }
+                            onTextEdited: backend.host = text
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+                        TextField {
+                            id: portField
+                            placeholderText: qsTr("Port")
+                            Material.roundedScale: theme.radius
+                            Layout.preferredWidth: 168
+                            Layout.maximumWidth: 200
+                            selectByMouse: true
+                            inputMethodHints: Qt.ImhDigitsOnly
+                            validator: IntValidator { bottom: 1; top: 65535 }
+                            Binding on text {
+                                when: !portField.activeFocus
+                                value: backend.portText
+                            }
+                            onTextEdited: backend.setPortText(text)
+                        }
+                        TextField {
+                            id: keyField
+                            placeholderText: qsTr("Key")
+                            Material.roundedScale: theme.radius
+                            Layout.fillWidth: true
+                            selectByMouse: true
+                            Binding on text {
+                                when: !keyField.activeFocus
+                                value: backend.identity
+                            }
+                            onTextEdited: backend.identity = text
+                        }
+                    }
+                }
+
+                Label {
+                    visible: backend.identity === ""
+                    text: backend.resolvedKey === "" ? qsTr("No SSH key found") : qsTr("Using %1").arg(backend.resolvedKey)
+                    color: backend.resolvedKey === "" ? win.bad : win.muted
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Label {
+                    text: {
+                        const language = translator.language
+                        return backend.error !== "" ? backend.error : backend.notice
+                    }
+                    visible: text !== ""
+                    color: backend.error !== "" ? win.bad : theme.accent
+                    font.pixelSize: 14
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Label {
+                    text: qsTr("Termux sshd listens on port 8022. Start it with sshd, and allow this computer's key.")
+                    color: win.muted
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    KeyHint { key: "U"; action: qsTr("Connect over USB") }
+                    KeyHint { key: "W"; action: qsTr("Connect over Wi-Fi") }
+                    KeyHint { key: "R"; action: qsTr("Check again") }
+                    KeyHint { key: "C"; action: qsTr("Copy the command") }
+                    KeyHint { key: "E"; action: qsTr("Edit the phone") }
+                    KeyHint { key: "?"; action: qsTr("Show shortcuts") }
+                }
+            }
+        }
+
+        HelpOverlay {
+            anchors.fill: parent
+            open: win.helpVisible
+            onClose: win.helpVisible = false
+        }
+    }
+}
