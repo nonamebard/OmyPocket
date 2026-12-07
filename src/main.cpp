@@ -11,6 +11,7 @@
 
 #include "backend.h"
 #include "cli.h"
+#include "link.h"
 #include "phone.h"
 #include "theme.h"
 #include "translator.h"
@@ -79,13 +80,16 @@ int main(int argc, char *argv[])
 
     Theme theme;
     Backend backend(phoneConfigPath());
+    Link link;
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &backend, &Backend::retranslate);
+    QObject::connect(&translator, &Translator::changed, &link, &Link::retranslate);
     engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
+    engine.rootContext()->setContextProperty(QStringLiteral("link"), &link);
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

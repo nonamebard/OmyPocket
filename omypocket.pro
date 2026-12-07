@@ -7,6 +7,7 @@ TEMPLATE = app
 HEADERS += \
     src/backend.h \
     src/cli.h \
+    src/link.h \
     src/phone.h \
     src/system.h \
     src/theme.h \
@@ -16,6 +17,7 @@ SOURCES += \
     src/main.cpp \
     src/backend.cpp \
     src/cli.cpp \
+    src/link.cpp \
     src/phone.cpp \
     src/system.cpp \
     src/theme.cpp \
