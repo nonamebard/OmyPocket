@@ -141,7 +141,7 @@ ApplicationWindow {
             anchors.top: caption.bottom
             anchors.topMargin: 4
             height: 2
-            color: theme.accent
+            color: win.ink
             visible: selected
         }
         MouseArea {
