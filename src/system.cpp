@@ -8,7 +8,7 @@
 QString findAdb()
 {
     // Lets tests and scripts point at a stand-in without touching the phone.
-    const QByteArray override = qgetenv("POCKET_ADB");
+    const QByteArray override = qgetenv("OMYPOCKET_ADB");
     if (!override.isEmpty())
         return QString::fromLocal8Bit(override);
     return QStandardPaths::findExecutable(QStringLiteral("adb"));

@@ -2,11 +2,11 @@
 Type=Application
 Name=OmyPocket
 Comment=SSH into your Android phone
-Exec=pocket
-Icon=pocket
+Exec=omypocket
+Icon=omypocket
 Terminal=false
 Categories=Network;Utility;
-StartupWMClass=pocket
+StartupWMClass=omypocket
 Keywords=ssh;termux;android;phone;
 Name[da]=OmyPocket
 Comment[da]=SSH ind på din Android-telefon

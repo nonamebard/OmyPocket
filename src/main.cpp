@@ -1,6 +1,5 @@
 // OmyPocket — SSH into the Android phone in your pocket.
 
-#include <QDir>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -10,6 +9,7 @@
 
 #include "backend.h"
 #include "cli.h"
+#include "phone.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -23,14 +23,14 @@ int main(int argc, char *argv[])
     if (isCliCommand(command) || command == QLatin1String("--help") || command == QLatin1String("-h")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
-        QGuiApplication::setApplicationName(QStringLiteral("pocket"));
+        QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
         QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
         Translator translator;
         app.installTranslator(&translator);
         return runCli(arguments);
     }
 
-    // `pocket open` is the window. Drop the word so Qt does not warn about it.
+    // `omypocket open` is the window. Drop the word so Qt does not warn about it.
     QVector<QByteArray> owned;
     owned.append(arguments.value(0).toLocal8Bit());
     for (int i = 1; i < arguments.size(); ++i) {
@@ -45,13 +45,13 @@ int main(int argc, char *argv[])
     int count = int(av.size());
 
     QGuiApplication app(count, av.data());
-    QGuiApplication::setApplicationName(QStringLiteral("pocket"));
+    QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
     QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
-    QGuiApplication::setOrganizationName(QStringLiteral("pocket"));
-    // Matches the window to pocket.desktop, so the compositor and the launcher
+    QGuiApplication::setOrganizationName(QStringLiteral("omypocket"));
+    // Matches the window to omypocket.desktop, so the compositor and the launcher
     // pick up the installed icon.
-    QGuiApplication::setDesktopFileName(QStringLiteral("pocket"));
-    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("pocket")));
+    QGuiApplication::setDesktopFileName(QStringLiteral("omypocket"));
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("omypocket")));
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
@@ -59,7 +59,7 @@ int main(int argc, char *argv[])
     app.installTranslator(&translator);
 
     Theme theme;
-    Backend backend(QDir::homePath() + QStringLiteral("/.config/pocket/phone.json"));
+    Backend backend(phoneConfigPath());
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

@@ -19,12 +19,12 @@
 namespace {
 QString text(const char *source, int n = -1)
 {
-    return QCoreApplication::translate("Pocket", source, nullptr, n);
+    return QCoreApplication::translate("OmyPocket", source, nullptr, n);
 }
 
 QString configPath()
 {
-    return QDir::homePath() + QStringLiteral("/.config/pocket/phone.json");
+    return phoneConfigPath();
 }
 
 void printOut(const QString &line)
@@ -258,7 +258,7 @@ int connectPhone(const QStringList &arguments)
 int skill(const QStringList &arguments)
 {
     if (arguments.contains(QStringLiteral("--help")) || arguments.contains(QStringLiteral("-h"))) {
-        printOut(QStringLiteral("pocket skill [install]"));
+        printOut(QStringLiteral("omypocket skill [install]"));
         return 0;
     }
     QFile bundled(QStringLiteral(":/skill.md"));
@@ -271,23 +271,23 @@ int skill(const QStringList &arguments)
         return 0;
     }
     if (action != QLatin1String("install"))
-        return fail(text("Use pocket skill to print the skill, or pocket skill install."), false);
+        return fail(text("Use omypocket skill to print the skill, or omypocket skill install."), false);
 
     const QDir home = QDir::home();
-    const QString directory = home.filePath(QStringLiteral(".agents/skills/pocket"));
+    const QString directory = home.filePath(QStringLiteral(".agents/skills/omypocket"));
     QSaveFile file(directory + QStringLiteral("/SKILL.md"));
     if (!QDir().mkpath(directory) || !file.open(QIODevice::WriteOnly) || file.write(body) != body.size() || !file.commit())
         return fail(text("Could not write %1").arg(file.fileName()), false);
     printOut(text("Installed %1").arg(file.fileName()));
     if (!home.exists(QStringLiteral(".claude")))
         return 0;
-    const QString link = home.filePath(QStringLiteral(".claude/skills/pocket"));
+    const QString link = home.filePath(QStringLiteral(".claude/skills/omypocket"));
     const QFileInfo existing(link);
     if (existing.isSymLink())
         QFile::remove(link);
     else if (existing.exists())
         return fail(text("%1 exists and is not a link; leaving it alone.").arg(link), false);
-    if (!home.mkpath(QStringLiteral(".claude/skills")) || !QFile::link(QStringLiteral("../../.agents/skills/pocket"), link))
+    if (!home.mkpath(QStringLiteral(".claude/skills")) || !QFile::link(QStringLiteral("../../.agents/skills/omypocket"), link))
         return fail(text("Could not link %1").arg(link), false);
     printOut(text("Linked %1").arg(link));
     return 0;
@@ -298,7 +298,7 @@ int help(const QStringList &arguments)
     const QString topic = arguments.value(2);
     if (isCliCommand(topic) && topic != QLatin1String("help"))
         return runCli({arguments.value(0), topic, QStringLiteral("--help")});
-    printOut(text("Usage: pocket <command>") + QLatin1String("\n\n") + cliSummary());
+    printOut(text("Usage: omypocket <command>") + QLatin1String("\n\n") + cliSummary());
     return 0;
 }
 }

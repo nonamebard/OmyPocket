@@ -1,4 +1,4 @@
-pkgname=pocket
+pkgname=omypocket
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='SSH into your Android phone'
@@ -17,8 +17,8 @@ build() {
 
 package() {
   cd "$startdir/.."
-  install -Dm755 build/pocket "$pkgdir/usr/bin/pocket"
+  install -Dm755 build/omypocket "$pkgdir/usr/bin/omypocket"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 "$startdir/pocket.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/pocket.svg"
-  install -Dm644 "$startdir/pocket.desktop" "$pkgdir/usr/share/applications/pocket.desktop"
+  install -Dm644 "$startdir/omypocket.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/omypocket.svg"
+  install -Dm644 "$startdir/omypocket.desktop" "$pkgdir/usr/share/applications/omypocket.desktop"
 }

@@ -2,7 +2,7 @@
 
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
-![OmyPocket, ready to connect over USB](img/pocket.png)
+![OmyPocket, ready to connect over USB](img/omypocket.png)
 
 Press Space to connect. The cable wins when `adb` sees an authorized phone, so the session still works after the phone leaves the Wi-Fi. The command OmyPocket will run is on screen, and you can copy it.
 
@@ -34,21 +34,21 @@ OmyPocket does not change the phone. While a USB session is opening it forwards 
 | Q | Quit |
 | Esc | Close the shortcut list |
 
-Settings are saved as you type, in `~/.config/pocket/phone.json`.
+Settings are saved as you type, in `~/.config/omypocket/phone.json`. An existing `~/.config/pocket` directory is moved there the first time OmyPocket starts, when the new directory is not already present.
 
 ## From a shell
 
-`pocket` and `pocket open` are the window. The other commands need no display.
+`omypocket` and `omypocket open` are the window. The other commands need no display.
 
 ```
-pocket status [--json]
-pocket connect [--usb|--wifi] [--print] [--json]
-pocket skill [install]
+omypocket status [--json]
+omypocket connect [--usb|--wifi] [--print] [--json]
+omypocket skill [install]
 ```
 
 `status` and `connect` exit 1 when that route cannot be used. `--json` prints the result on stdout and the reason on stderr. `connect --print` forwards the Termux port when USB is the route, then prints the `ssh` command instead of opening a terminal.
 
-`pocket skill install` writes a short agent skill to `~/.agents/skills/pocket/`.
+`omypocket skill install` writes a short agent skill to `~/.agents/skills/omypocket/`.
 
 ## Build
 
