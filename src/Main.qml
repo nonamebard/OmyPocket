@@ -11,26 +11,31 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     title: "OmyPocket"
-    color: "#0e0e10"
+    color: "#ffffff"
 
-    Material.theme: Material.Dark
-    Material.accent: theme.accent
-    Material.roundedScale: theme.radius
+    Material.theme: Material.Light
+    Material.accent: "#141414"
+    Material.foreground: "#141414"
+    Material.background: "#ffffff"
+
+    FontLoader { id: outfit; source: "qrc:/fonts/Outfit-Regular.ttf" }
+    FontLoader { id: outfitSemi; source: "qrc:/fonts/Outfit-SemiBold.ttf" }
+    FontLoader { id: outfitBold; source: "qrc:/fonts/Outfit-Bold.ttf" }
+    font.family: outfit.name
+    font.pixelSize: 15
 
     property bool helpVisible: false
     readonly property bool editing: userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus
-    readonly property color ink: "#f4f4f5"
-    readonly property color muted: "#9a9aa3"
-    readonly property color card: "#16161a"
-    readonly property color line: "#2c2c32"
-    readonly property color bad: "#ff7a70"
+    readonly property color ink: "#141414"
+    readonly property color muted: "#6e6e6e"
+    readonly property color card: "#ffffff"
+    readonly property color line: "#141414"
+    readonly property color bad: "#141414"
 
     function markFor(state) {
-        if (state === "ready" || state === "open")
-            return theme.accent
         if (state === "checking")
             return muted
-        return bad
+        return ink
     }
 
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: win.helpVisible = !win.helpVisible }
@@ -59,7 +64,7 @@ ApplicationWindow {
         radius: theme.radius
         color: win.card
         border.width: selected ? 2 : 1
-        border.color: selected ? theme.accent : win.line
+        border.color: win.line
 
         ColumnLayout {
             id: body
@@ -113,7 +118,9 @@ ApplicationWindow {
         spacing: 6
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#222228"
+            color: "#ffffff"
+            border.width: 1
+            border.color: win.ink
             implicitWidth: keyText.implicitWidth + 12
             implicitHeight: keyText.implicitHeight + 6
             Label {
@@ -152,18 +159,37 @@ ApplicationWindow {
                 width: scroller.width
                 spacing: 8
 
-                Label {
-                    text: "OmyPocket"
-                    color: win.ink
-                    font.pixelSize: 28
-                    font.bold: true
-                }
-                Label {
-                    text: qsTr("SSH into your Android phone")
-                    color: win.muted
-                    font.pixelSize: 15
-                    wrapMode: Text.WordWrap
+                RowLayout {
                     Layout.fillWidth: true
+                    spacing: 14
+                    Image {
+                        source: "qrc:/omypocket.svg"
+                        Layout.preferredWidth: 52
+                        Layout.preferredHeight: 52
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Label {
+                            text: qsTr("ADB")
+                            color: win.ink
+                            font.family: outfitSemi.name
+                            font.weight: Font.DemiBold
+                            font.pixelSize: 28
+                        }
+                        Label {
+                            text: qsTr("SSH into your Android phone")
+                            color: win.muted
+                            font.family: outfit.name
+                            font.pixelSize: 12
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: 1.8
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
                 }
 
                 RowLayout {
@@ -193,7 +219,7 @@ ApplicationWindow {
                     radius: theme.radius
                     color: win.card
                     border.width: backend.route === "none" ? 1 : 2
-                    border.color: backend.route === "none" ? win.line : theme.accent
+                    border.color: win.line
 
                     RowLayout {
                         id: connectRow
@@ -203,16 +229,19 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: Math.min(4, theme.radius)
-                            color: theme.accent
+                            color: "#ffffff"
+                            border.width: 1
+                            border.color: win.ink
                             implicitWidth: spaceText.implicitWidth + 20
                             implicitHeight: spaceText.implicitHeight + 12
                             Label {
                                 id: spaceText
                                 anchors.centerIn: parent
                                 text: "Space"
-                                color: theme.accentForeground
+                                color: win.ink
+                                font.family: outfitSemi.name
+                                font.weight: Font.DemiBold
                                 font.pixelSize: 14
-                                font.bold: true
                             }
                         }
                         ColumnLayout {
@@ -221,8 +250,9 @@ ApplicationWindow {
                             Label {
                                 text: qsTr("Connect")
                                 color: win.ink
+                                font.family: outfitSemi.name
+                                font.weight: Font.DemiBold
                                 font.pixelSize: 18
-                                font.bold: true
                             }
                             Label {
                                 visible: backend.route !== "none"
@@ -267,7 +297,14 @@ ApplicationWindow {
                         TextField {
                             id: userField
                             placeholderText: qsTr("User")
-                            Material.roundedScale: theme.radius
+                            color: win.ink
+                            placeholderTextColor: win.muted
+                            background: Rectangle {
+                                color: "transparent"
+                                border.color: win.ink
+                                border.width: 1
+                                radius: Math.min(6, theme.radius)
+                            }
                             Layout.fillWidth: true
                             selectByMouse: true
                             Binding on text {
@@ -279,7 +316,14 @@ ApplicationWindow {
                         TextField {
                             id: hostField
                             placeholderText: qsTr("Host")
-                            Material.roundedScale: theme.radius
+                            color: win.ink
+                            placeholderTextColor: win.muted
+                            background: Rectangle {
+                                color: "transparent"
+                                border.color: win.ink
+                                border.width: 1
+                                radius: Math.min(6, theme.radius)
+                            }
                             Layout.fillWidth: true
                             selectByMouse: true
                             Binding on text {
@@ -295,7 +339,14 @@ ApplicationWindow {
                         TextField {
                             id: portField
                             placeholderText: qsTr("Port")
-                            Material.roundedScale: theme.radius
+                            color: win.ink
+                            placeholderTextColor: win.muted
+                            background: Rectangle {
+                                color: "transparent"
+                                border.color: win.ink
+                                border.width: 1
+                                radius: Math.min(6, theme.radius)
+                            }
                             Layout.preferredWidth: 168
                             Layout.maximumWidth: 200
                             selectByMouse: true
@@ -310,7 +361,14 @@ ApplicationWindow {
                         TextField {
                             id: keyField
                             placeholderText: qsTr("Key")
-                            Material.roundedScale: theme.radius
+                            color: win.ink
+                            placeholderTextColor: win.muted
+                            background: Rectangle {
+                                color: "transparent"
+                                border.color: win.ink
+                                border.width: 1
+                                radius: Math.min(6, theme.radius)
+                            }
                             Layout.fillWidth: true
                             selectByMouse: true
                             Binding on text {
@@ -337,7 +395,7 @@ ApplicationWindow {
                         return backend.error !== "" ? backend.error : backend.notice
                     }
                     visible: text !== ""
-                    color: backend.error !== "" ? win.bad : theme.accent
+                    color: win.ink
                     font.pixelSize: 14
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
