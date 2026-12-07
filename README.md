@@ -1,5 +1,7 @@
 # Pocket
 
+[![CI](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml/badge.svg)](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml)
+
 SSH into the Android phone in your pocket. Termux is already running `sshd`. Pocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
 ![Pocket, ready to connect over USB](img/pocket.png)
@@ -59,3 +61,5 @@ pocket skill [install]
 ```
 
 `bin/install` packages Pocket with `makepkg` and installs it, so it shows up in the app launcher.
+
+GitHub Actions runs `./bin/build` and `./bin/test` on every push and pull request, headless (`QT_QPA_PLATFORM=offscreen`), on Arch Linux with current Qt 6.

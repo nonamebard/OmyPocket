@@ -1,0 +1,61 @@
+name: CI
+
+# Build and test the same way a checkout does locally. bin/build and bin/test
+# own the qmake project names, so this job keeps working after the
+# pocket → omypocket rename.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      LANG: C.UTF-8
+    steps:
+      - name: Install git
+        run: |
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -S --noconfirm --needed git
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Cache pacman packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/pacman/pkg
+          key: pacman-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: |
+            pacman-
+
+      - name: Install Qt 6
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            base-devel \
+            curl \
+            qt6-base \
+            qt6-declarative \
+            ttf-dejavu
+          echo "Qt $(qmake6 -query QT_VERSION)"
+          qmake6 -v
+
+      # everyLanguageTranslatesEveryString and desktopFileNamesEveryLanguage
+      # read $OMARCHY_PATH/default/i18n/locales.json, which defaults to
+      # /usr/share/omarchy. Omarchy ships that registry; Arch does not.
+      - name: Install the Omarchy locale registry
+        run: |
+          install -d /usr/share/omarchy/default/i18n
+          curl -fsSL \
+            -o /usr/share/omarchy/default/i18n/locales.json \
+            https://raw.githubusercontent.com/omacom/omarchy/ca97fa8ef658bd8f7d5726f14c35379d27e9e5e0/default/i18n/locales.json
+
+      - name: Build
+        run: ./bin/build
+
+      - name: Test
+        run: ./bin/test
