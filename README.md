@@ -1,5 +1,7 @@
 # OmyPocket
 
+[![CI](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml/badge.svg)](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml)
+
 ![OmyPocket for Omarchians](img/omypocket-logo.png)
 
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
@@ -61,3 +63,5 @@ omypocket skill [install]
 ```
 
 `bin/install` packages OmyPocket with `makepkg` and installs it, so it shows up in the app launcher.
+
+GitHub Actions runs `./bin/build` and `./bin/test` on every push and pull request, headless (`QT_QPA_PLATFORM=offscreen`), on Arch Linux with current Qt 6.
