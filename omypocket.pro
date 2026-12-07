@@ -1,7 +1,7 @@
-QT += core gui qml quick quickcontrols2 network dbus
+QT += core gui qml quick quickcontrols2 network dbus svg
 
 CONFIG += c++17 release
-TARGET = pocket
+TARGET = omypocket
 TEMPLATE = app
 
 HEADERS += \

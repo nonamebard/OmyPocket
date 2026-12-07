@@ -16,7 +16,7 @@
 
 #include <QNetworkInterface>
 
-class PocketTests : public QObject {
+class OmyPocketTests : public QObject {
     Q_OBJECT
 
 private slots:
@@ -716,21 +716,46 @@ private slots:
         }
     }
 
+    void migratesTheOldConfigDirectoryOnce()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString oldDir = root.filePath(QStringLiteral("pocket"));
+        const QString newDir = root.filePath(QStringLiteral("omypocket"));
+        QVERIFY(QDir().mkpath(oldDir));
+        QVERIFY(write(oldDir + QStringLiteral("/phone.json"), QByteArrayLiteral("{\"user\":\"u0\"}")));
+
+        QVERIFY(migrateConfigDirectory(oldDir, newDir));
+        QVERIFY(!QFileInfo::exists(oldDir));
+        QFile moved(newDir + QStringLiteral("/phone.json"));
+        QVERIFY(moved.open(QIODevice::ReadOnly));
+        QCOMPARE(moved.readAll(), QByteArrayLiteral("{\"user\":\"u0\"}"));
+
+        QVERIFY(QDir().mkpath(oldDir));
+        QVERIFY(write(oldDir + QStringLiteral("/phone.json"), QByteArrayLiteral("{\"user\":\"old\"}")));
+        QVERIFY(!migrateConfigDirectory(oldDir, newDir));
+        QVERIFY(QFileInfo::exists(oldDir + QStringLiteral("/phone.json")));
+        QVERIFY(moved.seek(0));
+        QCOMPARE(moved.readAll(), QByteArrayLiteral("{\"user\":\"u0\"}"));
+        QVERIFY(!migrateConfigDirectory(root.filePath(QStringLiteral("missing")), root.filePath(QStringLiteral("also-missing"))));
+    }
+
     void desktopFileNamesEveryLanguage()
     {
         QFile locales(qEnvironmentVariable("OMARCHY_PATH", "/usr/share/omarchy") + "/default/i18n/locales.json");
         QVERIFY(locales.open(QIODevice::ReadOnly));
         const QJsonObject registry = QJsonDocument::fromJson(locales.readAll()).object();
-        QFile desktop(QFileInfo(__FILE__).dir().filePath(QStringLiteral("../pkgbuild/pocket.desktop")));
+        QFile desktop(QFileInfo(__FILE__).dir().filePath(QStringLiteral("../pkgbuild/omypocket.desktop")));
         QVERIFY(desktop.open(QIODevice::ReadOnly));
         const QString body = QString::fromUtf8(desktop.readAll());
-        QVERIFY(body.contains(QStringLiteral("Exec=pocket")));
-        QVERIFY(body.contains(QStringLiteral("Icon=pocket")));
+        QVERIFY(body.contains(QStringLiteral("Exec=omypocket")));
+        QVERIFY(body.contains(QStringLiteral("Icon=omypocket")));
+        QVERIFY(body.contains(QStringLiteral("StartupWMClass=omypocket")));
         for (auto it = registry.begin(); it != registry.end(); ++it) {
             if (it.key() == QLatin1String("en"))
                 continue;
             const QString code = QString(it.key()).replace(QLatin1Char('-'), QLatin1Char('_'));
-            QVERIFY2(body.contains(QStringLiteral("Name[") + code + QStringLiteral("]=Pocket")), qPrintable(code));
+            QVERIFY2(body.contains(QStringLiteral("Name[") + code + QStringLiteral("]=OmyPocket")), qPrintable(code));
             QVERIFY2(body.contains(QStringLiteral("Comment[") + code + QStringLiteral("]=")), qPrintable(code));
         }
     }
@@ -754,5 +779,5 @@ private:
     }
 };
 
-QTEST_MAIN(PocketTests)
-#include "pocket_tests.moc"
+QTEST_MAIN(OmyPocketTests)
+#include "omypocket_tests.moc"
