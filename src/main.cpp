@@ -49,9 +49,10 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
     QGuiApplication::setOrganizationName(QStringLiteral("omypocket"));
     // Matches the window to omypocket.desktop, so the compositor and the launcher
-    // pick up the installed icon.
+    // pick up the installed icon. The bundled copy is used before install.
     QGuiApplication::setDesktopFileName(QStringLiteral("omypocket"));
-    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("omypocket")));
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("omypocket"),
+                                                    QIcon(QStringLiteral(":/omypocket.svg"))));
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 

@@ -1,5 +1,7 @@
 # OmyPocket
 
+![OmyPocket for Omarchians](img/omypocket-logo.png)
+
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
 ![OmyPocket, ready to connect over USB](img/omypocket.png)
