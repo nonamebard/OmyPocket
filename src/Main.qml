@@ -17,6 +17,9 @@ ApplicationWindow {
     Material.accent: theme.accent
     Material.roundedScale: theme.radius
 
+    FontLoader { id: outfit; source: "qrc:/fonts/Outfit-Regular.ttf" }
+    FontLoader { id: outfitSemi; source: "qrc:/fonts/Outfit-SemiBold.ttf" }
+
     property bool helpVisible: false
     property int tab: 0
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
@@ -191,7 +194,7 @@ ApplicationWindow {
                     onChosen: win.tab = 0
                 }
                 TabTitle {
-                    title: qsTr("Local Connection")
+                    title: qsTr("WiReD")
                     selected: win.tab === 1
                     onChosen: win.tab = 1
                 }
@@ -445,10 +448,21 @@ ApplicationWindow {
                         spacing: 8
 
                         Label {
-                            text: "Pocket"
+                            text: qsTr("WiReD")
                             color: win.ink
+                            font.family: outfitSemi.name
+                            font.weight: Font.DemiBold
                             font.pixelSize: 28
-                            font.bold: true
+                        }
+                        Label {
+                            text: qsTr("PC to PC direct connection")
+                            color: win.muted
+                            font.family: outfit.name
+                            font.pixelSize: 12
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: 1.8
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
                         }
                         Label {
                             text: qsTr("Set a static address on this computer.")
@@ -468,7 +482,7 @@ ApplicationWindow {
                             }
                             Label {
                                 text: qsTr("Check again")
-                                color: theme.accent
+                                color: win.ink
                                 font.pixelSize: 13
                                 MouseArea {
                                     anchors.fill: parent
@@ -501,7 +515,7 @@ ApplicationWindow {
                                     radius: theme.radius
                                     color: win.card
                                     border.width: link.index === index ? 2 : 1
-                                    border.color: link.index === index ? theme.accent : win.line
+                                    border.color: link.index === index ? win.ink : win.line
 
                                     Column {
                                         id: nicBody
@@ -517,7 +531,7 @@ ApplicationWindow {
                                                 height: 8
                                                 radius: 4
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                color: modelData.address === "" ? win.muted : theme.accent
+                                                color: modelData.address === "" ? win.muted : win.ink
                                             }
                                             Label {
                                                 text: modelData.name
@@ -593,7 +607,9 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: theme.radius
-                            color: theme.accent
+                            color: "transparent"
+                            border.width: 1
+                            border.color: win.ink
                             opacity: link.applying || link.index < 0 ? 0.45 : 1
                             implicitWidth: applyText.implicitWidth + 28
                             implicitHeight: applyText.implicitHeight + 14
@@ -601,9 +617,10 @@ ApplicationWindow {
                                 id: applyText
                                 anchors.centerIn: parent
                                 text: qsTr("Apply")
-                                color: theme.accentForeground
+                                color: win.ink
+                                font.family: outfitSemi.name
+                                font.weight: Font.DemiBold
                                 font.pixelSize: 14
-                                font.bold: true
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -616,7 +633,7 @@ ApplicationWindow {
                         Label {
                             text: link.addressError !== "" ? link.addressError : link.addressNotice
                             visible: text !== ""
-                            color: link.addressError !== "" ? win.bad : theme.accent
+                            color: win.ink
                             font.pixelSize: 14
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
@@ -643,7 +660,7 @@ ApplicationWindow {
                                 radius: theme.radius
                                 color: win.card
                                 border.width: 1
-                                border.color: link.pinging ? win.line : theme.accent
+                                border.color: win.ink
                                 opacity: link.pinging ? 0.45 : 1
                                 implicitWidth: pingText.implicitWidth + 28
                                 implicitHeight: pingText.implicitHeight + 14
@@ -651,7 +668,9 @@ ApplicationWindow {
                                     id: pingText
                                     anchors.centerIn: parent
                                     text: qsTr("Ping")
-                                    color: theme.accent
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
                                     font.pixelSize: 14
                                     font.bold: true
                                 }
@@ -667,7 +686,7 @@ ApplicationWindow {
                         Label {
                             text: link.pingError !== "" ? link.pingError : link.pingNotice
                             visible: text !== ""
-                            color: link.pingError !== "" ? win.bad : theme.accent
+                            color: win.ink
                             font.pixelSize: 14
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
