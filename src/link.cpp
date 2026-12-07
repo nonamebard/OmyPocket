@@ -138,6 +138,7 @@ NetBins discoverBins()
     bins.ping = QStandardPaths::findExecutable(QStringLiteral("ping"));
     bins.shell = QFileInfo::exists(QStringLiteral("/bin/sh")) ? QStringLiteral("/bin/sh")
                                                               : QStandardPaths::findExecutable(QStringLiteral("sh"));
+    bins.root = ::geteuid() == 0;
     return bins;
 }
 }
@@ -718,7 +719,7 @@ void Link::beginIp()
         failAddress(Fault::NoTool);
         return;
     }
-    const ApplyPlan plan = planIp(m_bins.ip, m_bins.pkexec, m_bins.shell, ::geteuid() == 0, m_pending.name,
+    const ApplyPlan plan = planIp(m_bins.ip, m_bins.pkexec, m_bins.shell, m_bins.root, m_pending.name,
                                   m_pending.address, m_pending.prefix, m_pending.gateway);
     if (plan.privilege) {
         failAddress(Fault::NeedPermission);

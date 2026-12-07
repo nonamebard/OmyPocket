@@ -64,6 +64,9 @@ struct NetBins {
     QString pkexec;
     QString shell;
     QString ping;
+    // True only when this process is already root. Tests leave it false so the
+    // administrator path does not depend on who runs them.
+    bool root = false;
 };
 
 // Test stand-in for a command. The real app leaves this empty and uses QProcess.
