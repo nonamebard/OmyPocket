@@ -1,10 +1,10 @@
-# Pocket
+# OmyPocket
 
-SSH into the Android phone in your pocket. Termux is already running `sshd`. Pocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
+SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
-![Pocket, ready to connect over USB](img/pocket.png)
+![OmyPocket, ready to connect over USB](img/pocket.png)
 
-Press Space to connect. The cable wins when `adb` sees an authorized phone, so the session still works after the phone leaves the Wi-Fi. The command Pocket will run is on screen, and you can copy it.
+Press Space to connect. The cable wins when `adb` sees an authorized phone, so the session still works after the phone leaves the Wi-Fi. The command OmyPocket will run is on screen, and you can copy it.
 
 ## On the phone
 
@@ -12,11 +12,11 @@ Termux listens on port 8022.
 
 1. Install `openssh` in Termux if `sshd` is not there yet.
 2. Run `sshd`.
-3. Run `whoami` and put that user in Pocket.
-4. Allow this computer's key. Append the public key (`~/.ssh/id_ed25519.pub`, or whichever Pocket says it is using) to `~/.ssh/authorized_keys` in Termux.
+3. Run `whoami` and put that user in OmyPocket.
+4. Allow this computer's key. Append the public key (`~/.ssh/id_ed25519.pub`, or whichever OmyPocket says it is using) to `~/.ssh/authorized_keys` in Termux.
 5. For the cable, turn on USB debugging and accept this computer on the phone. `adb` comes from the `android-tools` package. Wi-Fi works without it.
 
-Pocket does not change the phone. While a USB session is opening it forwards `tcp:8022` to this computer, then runs `ssh`.
+OmyPocket does not change the phone. While a USB session is opening it forwards `tcp:8022` to this computer, then runs `ssh`.
 
 ## Keys
 
@@ -58,4 +58,4 @@ pocket skill [install]
 ./bin/install
 ```
 
-`bin/install` packages Pocket with `makepkg` and installs it, so it shows up in the app launcher.
+`bin/install` packages OmyPocket with `makepkg` and installs it, so it shows up in the app launcher.

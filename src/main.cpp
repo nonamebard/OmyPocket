@@ -1,4 +1,4 @@
-// Pocket — SSH into the Android phone in your pocket.
+// OmyPocket — SSH into the Android phone in your pocket.
 
 #include <QDir>
 #include <QGuiApplication>

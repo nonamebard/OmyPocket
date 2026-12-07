@@ -80,7 +80,7 @@ bool openSshTerminal(const QString &sshProgram, const QStringList &sshArgs, QStr
     // Anywhere else, the desktop's own terminal launcher decides.
     const QString foot = QStandardPaths::findExecutable(QStringLiteral("foot"));
     if (!qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE") && !foot.isEmpty()) {
-        QStringList args{QStringLiteral("--hold"), QStringLiteral("--title=Pocket"), QStringLiteral("-e"), sshProgram};
+        QStringList args{QStringLiteral("--hold"), QStringLiteral("--title=OmyPocket"), QStringLiteral("-e"), sshProgram};
         args += sshArgs;
         if (QProcess::startDetached(foot, args))
             return true;
@@ -92,7 +92,7 @@ bool openSshTerminal(const QString &sshProgram, const QStringList &sshArgs, QStr
             *error = QStringLiteral("xdg-terminal-exec");
         return false;
     }
-    QStringList args{QStringLiteral("--title=Pocket"), QStringLiteral("--hold"), QStringLiteral("--"), sshProgram};
+    QStringList args{QStringLiteral("--title=OmyPocket"), QStringLiteral("--hold"), QStringLiteral("--"), sshProgram};
     args += sshArgs;
     if (!QProcess::startDetached(terminal, args)) {
         if (error)

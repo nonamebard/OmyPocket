@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 680
     minimumHeight: 560
     visible: true
-    title: "Pocket"
+    title: "OmyPocket"
     color: "#0e0e10"
 
     Material.theme: Material.Dark
@@ -153,7 +153,7 @@ ApplicationWindow {
                 spacing: 8
 
                 Label {
-                    text: "Pocket"
+                    text: "OmyPocket"
                     color: win.ink
                     font.pixelSize: 28
                     font.bold: true

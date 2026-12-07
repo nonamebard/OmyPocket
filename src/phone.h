@@ -4,7 +4,7 @@
 #include <QString>
 #include <QStringList>
 
-// The one phone Pocket knows. Empty user and host mean "not set yet".
+// The one phone OmyPocket knows. Empty user and host mean "not set yet".
 struct Phone {
     QString user;
     QString host;

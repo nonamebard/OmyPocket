@@ -1,14 +1,14 @@
 ---
 name: pocket
 description: |
-  SSH to the Android phone Pocket is set up for (Termux, port 8022). Use when
+  SSH to the Android phone OmyPocket is set up for (Termux, port 8022). Use when
   asked to open a shell on the phone, copy a file to or from it, forward a
   port, or check whether the phone is reachable over USB or Wi-Fi.
 ---
 
-# Pocket
+# OmyPocket
 
-Pocket stores one phone: a Termux user, a Wi-Fi address, the sshd port (8022
+OmyPocket stores one phone: a Termux user, a Wi-Fi address, the sshd port (8022
 unless changed), and an optional key. It does not edit files on the phone.
 
 No command below needs a display. `pocket open` is the window; do not wait on it.
@@ -34,4 +34,4 @@ person confirms that.
 
 Termux runs `sshd` on port 8022. The computer's public key belongs in
 Termux `~/.ssh/authorized_keys`. The user is whatever `whoami` prints there.
-USB debugging has to be on for the cable path. Pocket never modifies the phone.
+USB debugging has to be on for the cable path. OmyPocket never modifies the phone.

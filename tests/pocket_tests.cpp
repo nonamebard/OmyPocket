@@ -392,7 +392,7 @@ private slots:
             if (it.key() == QLatin1String("en"))
                 continue;
             const QString code = QString(it.key()).replace(QLatin1Char('-'), QLatin1Char('_'));
-            QVERIFY2(body.contains(QStringLiteral("Name[") + code + QStringLiteral("]=Pocket")), qPrintable(code));
+            QVERIFY2(body.contains(QStringLiteral("Name[") + code + QStringLiteral("]=OmyPocket")), qPrintable(code));
             QVERIFY2(body.contains(QStringLiteral("Comment[") + code + QStringLiteral("]=")), qPrintable(code));
         }
     }
