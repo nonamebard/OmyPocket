@@ -9,9 +9,12 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "link.h"
 #include "phone.h"
 #include "theme.h"
 #include "translator.h"
+
+#include <QNetworkInterface>
 
 class PocketTests : public QObject {
     Q_OBJECT
@@ -329,7 +332,7 @@ private slots:
     {
         const QString root = QFileInfo(__FILE__).dir().filePath(QStringLiteral("../src"));
         const QStringList sources{QStringLiteral("Main.qml"), QStringLiteral("HelpOverlay.qml"), QStringLiteral("backend.cpp"),
-                                  QStringLiteral("cli.cpp"), QStringLiteral("phone.cpp")};
+                                  QStringLiteral("cli.cpp"), QStringLiteral("link.cpp"), QStringLiteral("phone.cpp")};
         const QRegularExpression call(
             QStringLiteral("(?:qsTr|trText|\\btext|\\btr)\\(\\s*\"((?:\\\\.|[^\"])*)\""));
         QSet<QString> keys;
@@ -375,6 +378,341 @@ private slots:
                     QVERIFY2(value.isString() && !value.toString().isEmpty(), qPrintable(code + ": " + key));
                 }
             }
+        }
+    }
+
+    void defaultGatewayUsesLittleEndianAndTheLowestMetric()
+    {
+        const QString table =
+            "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+            "enp0s3 00000000 02001EAC 0003 0 0 100 00000000 0 0 0\n"
+            "enp0s3 00000000 01001EAC 0003 0 0 10 00000000 0 0 0\n"
+            "enp0s3 00001EAC 00000000 0001 0 0 0 00FFFFFF 0 0 0\n"
+            "wlan0 00000000 0101A8C0 0003 0 0 600 00000000 0 0 0\n";
+        QCOMPARE(defaultGateway(table, QStringLiteral("enp0s3")), QString("172.30.0.1"));
+        QCOMPARE(defaultGateway(table, QStringLiteral("wlan0")), QString("192.168.1.1"));
+        QCOMPARE(defaultGateway(table, QStringLiteral("missing")), QString());
+    }
+
+    void describeNicsKeepsWiredAndWireless()
+    {
+        const QVector<RawNic> raw{{QStringLiteral("docker0"), int(QNetworkInterface::Ethernet), QStringLiteral("172.17.0.1"), QStringLiteral("255.255.0.0")},
+                                  {QStringLiteral("wlan0"), int(QNetworkInterface::Wifi), QStringLiteral("192.168.1.20"), QStringLiteral("255.255.255.0")},
+                                  {QStringLiteral("enp0s3"), int(QNetworkInterface::Ethernet), QStringLiteral("172.30.0.8"), QStringLiteral("255.255.255.0")},
+                                  {QStringLiteral("lo"), int(QNetworkInterface::Loopback), QStringLiteral("127.0.0.1"), QStringLiteral("255.0.0.0")},
+                                  {QStringLiteral("wg0"), int(QNetworkInterface::Unknown), QStringLiteral("10.0.0.2"), QStringLiteral("255.255.255.0")},
+                                  {QStringLiteral("eth0"), int(QNetworkInterface::Unknown), QString(), QString()}};
+        const QString table = QStringLiteral("Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+                                             "enp0s3 00000000 01001EAC 0003 0 0 0 00000000 0 0 0\n");
+        const auto nics = describeNics(raw, table);
+        QCOMPARE(nics.size(), 3);
+        QCOMPARE(nics.at(0).name, QString("enp0s3"));
+        QCOMPARE(nics.at(0).kind, QString("wired"));
+        QCOMPARE(nics.at(0).gateway, QString("172.30.0.1"));
+        QCOMPARE(nics.at(1).name, QString("eth0"));
+        QCOMPARE(nics.at(1).kind, QString("wired"));
+        QCOMPARE(nics.at(1).gateway, QString());
+        QCOMPARE(nics.at(2).name, QString("wlan0"));
+        QCOMPARE(nics.at(2).kind, QString("wireless"));
+        QVERIFY(validInterfaceName(QStringLiteral("enp0s3")));
+        QVERIFY(validInterfaceName(QStringLiteral("eth0.10")));
+        QVERIFY(!validInterfaceName(QStringLiteral("eth0;rm")));
+        QVERIFY(!validInterfaceName(QStringLiteral("a b")));
+        QVERIFY(!validInterfaceName(QString()));
+    }
+
+    void addressChecksRejectABadMaskOrGateway()
+    {
+        QCOMPARE(prefixLength(QStringLiteral("255.255.255.0")), 24);
+        QCOMPARE(prefixLength(QStringLiteral("255.255.255.128")), 25);
+        QCOMPARE(prefixLength(QStringLiteral("255.0.0.0")), 8);
+        QCOMPARE(prefixLength(QStringLiteral("255.255.255.1")), -1);
+        QCOMPARE(prefixLength(QStringLiteral("255.255.255.255")), -1);
+        QCOMPARE(prefixLength(QStringLiteral("0.0.0.0")), -1);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.10"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")), AddressFault::Ok);
+        QCOMPARE(checkAddress(QStringLiteral("10.1.2.3"), QStringLiteral("255.255.0.0"), QStringLiteral("10.1.9.9")), AddressFault::Ok);
+        QCOMPARE(checkAddress(QString(), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")), AddressFault::Empty);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")), AddressFault::BadAddress);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.10"), QStringLiteral("255.255.255.1"), QStringLiteral("192.168.1.1")), AddressFault::BadMask);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.0"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")), AddressFault::NotHost);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.10"), QStringLiteral("255.255.255.0"), QStringLiteral("10.0.0.1")), AddressFault::OffSubnet);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.10"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.10")), AddressFault::Same);
+        QCOMPARE(checkAddress(QStringLiteral("192.168.1.10"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.255")), AddressFault::BadGateway);
+
+        const auto lost = parsePing(1, QStringLiteral("1 packets transmitted, 0 received, 100% packet loss\n"));
+        QVERIFY(!lost.reached);
+        const auto ok = parsePing(0, QStringLiteral("64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=1.25 ms\n"));
+        QVERIFY(ok.reached);
+        QCOMPARE(ok.milliseconds, QString("1.25"));
+        QCOMPARE(parsePing(0, QStringLiteral("time<1 ms")).milliseconds, QString("<1"));
+        QCOMPARE(parsePing(0, QStringLiteral("time=0,4 ms")).milliseconds, QString("0.4"));
+        QVERIFY(permissionDenied(4, QStringLiteral("Error: Insufficient privileges"), false));
+        QVERIFY(permissionDenied(126, QString(), true));
+        QVERIFY(!permissionDenied(127, QStringLiteral("No such file or directory"), true));
+    }
+
+    void staticPlanUsesNmcliOrIp()
+    {
+        const auto modified = planNmcliModify(QStringLiteral("nmcli"), QStringLiteral("Home Wi-Fi"), QStringLiteral("192.168.1.50"), 24,
+                                              QStringLiteral("192.168.1.1"));
+        QCOMPARE(modified.steps.size(), 2);
+        QVERIFY(modified.steps.at(0).arguments.contains(QStringLiteral("manual")));
+        QVERIFY(modified.steps.at(0).arguments.contains(QStringLiteral("192.168.1.50/24")));
+        QVERIFY(modified.steps.at(0).arguments.contains(QStringLiteral("Home Wi-Fi")));
+        QCOMPARE(modified.steps.at(1).arguments.at(1), QString("up"));
+
+        const auto added = planNmcliAdd(QStringLiteral("nmcli"), QStringLiteral("enp0s3"), QStringLiteral("192.168.1.50"), 24,
+                                        QStringLiteral("192.168.1.1"));
+        QVERIFY(added.steps.at(0).arguments.contains(QStringLiteral("ethernet")));
+        QVERIFY(added.steps.at(0).arguments.contains(QStringLiteral("pocket-enp0s3")));
+
+        const auto elevated = planIp(QStringLiteral("/usr/sbin/ip"), QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/bin/sh"), false,
+                                     QStringLiteral("enp0s3"), QStringLiteral("192.168.1.50"), 24, QStringLiteral("192.168.1.1"));
+        QCOMPARE(elevated.steps.size(), 1);
+        QVERIFY(elevated.steps.at(0).elevated);
+        QCOMPARE(elevated.steps.at(0).program, QString("/usr/bin/pkexec"));
+        QVERIFY(elevated.steps.at(0).arguments.last().contains(QStringLiteral("192.168.1.50/24")));
+        QVERIFY(elevated.steps.at(0).arguments.last().contains(QStringLiteral("dev enp0s3")));
+
+        const auto root = planIp(QStringLiteral("/sbin/ip"), QString(), QString(), true, QStringLiteral("enp0s3"),
+                                 QStringLiteral("192.168.1.50"), 24, QStringLiteral("192.168.1.1"));
+        QCOMPARE(root.steps.size(), 4);
+        QCOMPARE(root.steps.at(0).arguments.at(0), QString("-4"));
+        QVERIFY(!root.privilege);
+
+        const auto blocked = planIp(QStringLiteral("/sbin/ip"), QString(), QString(), false, QStringLiteral("enp0s3"),
+                                    QStringLiteral("192.168.1.50"), 24, QStringLiteral("192.168.1.1"));
+        QVERIFY(blocked.privilege);
+        QVERIFY(blocked.steps.isEmpty());
+    }
+
+    void applyUsesTheActiveConnection()
+    {
+        QStringList seen;
+        NetBins bins;
+        bins.nmcli = QStringLiteral("nmcli");
+        bins.ip = QStringLiteral("/sbin/ip");
+        Link link(bins, [&](const QString &program, const QStringList &args, int *code, QString *out, QString *) {
+            seen << program + QLatin1Char(' ') + args.join(QLatin1Char(' '));
+            *code = 0;
+            if (args.contains(QStringLiteral("device")))
+                *out = QStringLiteral("Home Wi-Fi\n");
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("wlan0"), QStringLiteral("wireless"), QStringLiteral("192.168.1.20"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")}}; });
+        link.setAddress(QStringLiteral("192.168.1.50"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("192.168.1.1"));
+        link.apply();
+        QVERIFY(link.applying());
+        QCOMPARE(link.addressNotice(), QString("Setting the address…"));
+        QTRY_COMPARE(link.addressNotice(), QString("Address set."));
+        QVERIFY(!link.applying());
+        QCOMPARE(seen.size(), 3);
+        QVERIFY(seen.at(1).contains(QStringLiteral("modify")));
+        QVERIFY(seen.at(1).contains(QStringLiteral("192.168.1.50/24")));
+        QVERIFY(seen.at(1).contains(QStringLiteral("Home Wi-Fi")));
+        QVERIFY(seen.at(2).contains(QStringLiteral(" up ")));
+    }
+
+    void applyValidatesBeforeTouchingTheNetwork()
+    {
+        int calls = 0;
+        NetBins bins;
+        bins.nmcli = QStringLiteral("nmcli");
+        Link link(bins, [&](const QString &, const QStringList &, int *code, QString *, QString *) {
+            ++calls;
+            *code = 0;
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QStringLiteral("172.30.0.8"), QStringLiteral("255.255.255.0"), QStringLiteral("172.30.0.1")}}; });
+        link.setAddress(QStringLiteral("10.0.0.1"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("10.1.0.1"));
+        link.apply();
+        QCOMPARE(calls, 0);
+        QCOMPARE(link.addressError(), QString("The gateway is not on that subnet."));
+        QVERIFY(!link.applying());
+        link.setAddress(QStringLiteral("10.0.0.5"));
+        QCOMPARE(link.addressError(), QString());
+        link.setGateway(QString());
+        link.apply();
+        QCOMPARE(link.addressError(), QString("Set the address, mask, and gateway."));
+        QCOMPARE(calls, 0);
+    }
+
+    void applyAsksForAnAdministratorWithoutPkexec()
+    {
+        int calls = 0;
+        NetBins bins;
+        bins.ip = QStringLiteral("/sbin/ip");
+        Link link(bins, [&](const QString &, const QStringList &, int *code, QString *, QString *) {
+            ++calls;
+            *code = 0;
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QString(), QString(), QString()}}; });
+        link.setAddress(QStringLiteral("192.168.1.50"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("192.168.1.1"));
+        link.apply();
+        QCOMPARE(calls, 0);
+        QVERIFY(!link.applying());
+        QCOMPARE(link.addressError(), QString("This needs administrator permission."));
+
+        NetBins none;
+        Link bare(none, {}, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QString(), QString(), QString()}}; });
+        bare.setAddress(QStringLiteral("192.168.1.50"));
+        bare.setMask(QStringLiteral("255.255.255.0"));
+        bare.setGateway(QStringLiteral("192.168.1.1"));
+        bare.apply();
+        QCOMPARE(bare.addressError(), QString("No network tool is installed."));
+    }
+
+    void applyFallsBackWhenNetworkManagerIsDown()
+    {
+        QStringList seen;
+        NetBins bins;
+        bins.nmcli = QStringLiteral("nmcli");
+        bins.ip = QStringLiteral("/usr/sbin/ip");
+        bins.pkexec = QStringLiteral("/usr/bin/pkexec");
+        bins.shell = QStringLiteral("/bin/sh");
+        Link link(bins, [&](const QString &program, const QStringList &args, int *code, QString *out, QString *err) {
+            seen << program + QLatin1Char(' ') + args.join(QLatin1Char(' '));
+            if (args.contains(QStringLiteral("device"))) {
+                *code = 8;
+                *err = QStringLiteral("Error: NetworkManager is not running.");
+                return;
+            }
+            *code = 0;
+            *out = QString();
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QString(), QString(), QString()}}; });
+        link.setAddress(QStringLiteral("192.168.1.50"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("192.168.1.1"));
+        link.apply();
+        QTRY_COMPARE(link.addressNotice(), QString("Address set."));
+        QCOMPARE(seen.size(), 2);
+        QVERIFY(seen.at(1).startsWith(QStringLiteral("/usr/bin/pkexec")));
+        QVERIFY(seen.at(1).contains(QStringLiteral("192.168.1.50/24")));
+    }
+
+    void wirelessWithoutAProfileExplainsWhy()
+    {
+        QStringList seen;
+        NetBins bins;
+        bins.nmcli = QStringLiteral("nmcli");
+        Link link(bins, [&](const QString &program, const QStringList &args, int *code, QString *out, QString *) {
+            seen << program;
+            *code = 0;
+            *out = args.contains(QStringLiteral("device")) ? QStringLiteral("--\n") : QString();
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("wlan0"), QStringLiteral("wireless"), QString(), QString(), QString()}}; });
+        link.setAddress(QStringLiteral("192.168.1.50"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("192.168.1.1"));
+        link.apply();
+        QTRY_COMPARE(link.addressError(), QString("Join the network once, then set the address."));
+        QCOMPARE(seen.size(), 1);
+
+        int adds = 0;
+        Link wired(bins, [&](const QString &, const QStringList &args, int *code, QString *out, QString *) {
+            if (args.contains(QStringLiteral("add")))
+                ++adds;
+            *code = 0;
+            *out = args.contains(QStringLiteral("device")) ? QString() : QString();
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QString(), QString(), QString()}}; });
+        wired.setAddress(QStringLiteral("192.168.1.50"));
+        wired.setMask(QStringLiteral("255.255.255.0"));
+        wired.setGateway(QStringLiteral("192.168.1.1"));
+        wired.apply();
+        QTRY_COMPARE(wired.addressNotice(), QString("Address set."));
+        QCOMPARE(adds, 1);
+    }
+
+    void nmcliPermissionDoesNotRunIp()
+    {
+        QStringList programs;
+        NetBins bins;
+        bins.nmcli = QStringLiteral("nmcli");
+        bins.ip = QStringLiteral("/sbin/ip");
+        bins.pkexec = QStringLiteral("/usr/bin/pkexec");
+        bins.shell = QStringLiteral("/bin/sh");
+        Link link(bins, [&](const QString &program, const QStringList &args, int *code, QString *out, QString *err) {
+            programs << program;
+            if (args.contains(QStringLiteral("modify"))) {
+                *code = 4;
+                *err = QStringLiteral("Error: Insufficient privileges");
+                return;
+            }
+            *code = 0;
+            *out = QStringLiteral("Wired\n");
+        }, [] { return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QStringLiteral("192.168.1.20"), QStringLiteral("255.255.255.0"), QStringLiteral("192.168.1.1")}}; });
+        link.setAddress(QStringLiteral("192.168.1.50"));
+        link.setMask(QStringLiteral("255.255.255.0"));
+        link.setGateway(QStringLiteral("192.168.1.1"));
+        link.apply();
+        QTRY_COMPARE(link.addressError(), QString("This needs administrator permission."));
+        QVERIFY(!programs.contains(QStringLiteral("/sbin/ip")));
+        QVERIFY(!programs.contains(QStringLiteral("/usr/bin/pkexec")));
+    }
+
+    void pingReturnsBeforeTheReply()
+    {
+        QStringList args;
+        NetBins bins;
+        bins.ping = QStringLiteral("ping");
+        Link link(bins, [&](const QString &, const QStringList &arguments, int *code, QString *out, QString *) {
+            args = arguments;
+            *code = 0;
+            *out = QStringLiteral("64 bytes from 192.0.2.10: icmp_seq=1 ttl=64 time=1.25 ms\n");
+        }, [] { return QVector<Nic>{}; });
+        link.setPingAddress(QStringLiteral("not an ip"));
+        link.ping();
+        QCOMPARE(link.pingError(), QString("The address is not a valid IP."));
+        link.setPingAddress(QString());
+        link.ping();
+        QCOMPARE(link.pingError(), QString("Set an address to ping."));
+        link.setPingAddress(QStringLiteral("192.0.2.10"));
+        link.ping();
+        QVERIFY(link.pinging());
+        QCOMPARE(link.pingNotice(), QString("Checking…"));
+        QTRY_COMPARE(link.pingNotice(), QString("Replied in 1.25 ms."));
+        QVERIFY(!link.pinging());
+        QCOMPARE(args, QStringList({QStringLiteral("-n"), QStringLiteral("-c"), QStringLiteral("1"), QStringLiteral("-W"), QStringLiteral("2"), QStringLiteral("192.0.2.10")}));
+
+        Link again(bins, [&](const QString &, const QStringList &, int *code, QString *out, QString *) {
+            *code = 1;
+            *out = QStringLiteral("1 packets transmitted, 0 received, 100% packet loss\n");
+        }, [] { return QVector<Nic>{}; });
+        again.setPingAddress(QStringLiteral("192.0.2.10"));
+        again.ping();
+        QTRY_COMPARE(again.pingError(), QString("No reply."));
+
+        Link missing(NetBins{}, {}, [] { return QVector<Nic>{}; });
+        missing.setPingAddress(QStringLiteral("192.0.2.10"));
+        missing.ping();
+        QCOMPARE(missing.pingError(), QString("ping is not installed."));
+    }
+
+    void refreshKeepsATypedAddress()
+    {
+        const auto source = [] {
+            return QVector<Nic>{Nic{QStringLiteral("enp0s3"), QStringLiteral("wired"), QStringLiteral("172.30.0.8"),
+                                    QStringLiteral("255.255.255.0"), QStringLiteral("172.30.0.1")}};
+        };
+        Link link(NetBins{}, {}, source);
+        QCOMPARE(link.address(), QString("172.30.0.8"));
+        QCOMPARE(link.interfaces().size(), 1);
+        link.setAddress(QStringLiteral("10.1.1.1"));
+        link.refresh();
+        QCOMPARE(link.address(), QString("10.1.1.1"));
+        link.setIndex(0);
+        QCOMPARE(link.address(), QString("172.30.0.8"));
+    }
+
+    void liveInterfacesArePhysical()
+    {
+        const auto nics = readSystemNics();
+        for (const auto &nic : nics) {
+            QVERIFY(nic.kind == QLatin1String("wired") || nic.kind == QLatin1String("wireless"));
+            QVERIFY(validInterfaceName(nic.name));
+            QVERIFY(!nic.name.startsWith(QStringLiteral("docker")));
+            QVERIFY(!nic.name.startsWith(QStringLiteral("veth")));
+            QVERIFY(!nic.name.startsWith(QStringLiteral("br-")));
         }
     }
 

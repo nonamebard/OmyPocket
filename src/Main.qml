@@ -6,9 +6,9 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: win
     width: 840
-    height: 640
+    height: 720
     minimumWidth: 680
-    minimumHeight: 560
+    minimumHeight: 600
     visible: true
     title: "Pocket"
     color: "#0e0e10"
@@ -18,7 +18,19 @@ ApplicationWindow {
     Material.roundedScale: theme.radius
 
     property bool helpVisible: false
-    readonly property bool editing: userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus
+    property int tab: 0
+    readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
+        || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
+
+    function kindName(kind) {
+        return kind === "wireless" ? qsTr("Wireless") : qsTr("Wired")
+    }
+
+    onTabChanged: {
+        forceActiveFocus()
+        if (tab === 1)
+            link.refresh()
+    }
     readonly property color ink: "#f4f4f5"
     readonly property color muted: "#9a9aa3"
     readonly property color card: "#16161a"
@@ -36,14 +48,14 @@ ApplicationWindow {
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: Qt.quit() }
     Shortcut { sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: helpVisible; onActivated: win.helpVisible = false }
-    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectAuto() }
-    Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectUsb() }
-    Shortcut { sequence: "W"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.connectWifi() }
-    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.refresh() }
-    Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: backend.copyCommand() }
-    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: !helpVisible; onActivated: userField.forceActiveFocus() }
-    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: !editing && backend.canUndo; onActivated: backend.undo() }
-    Shortcut { sequences: [StandardKey.Redo]; context: Qt.ApplicationShortcut; enabled: !editing && backend.canRedo; onActivated: backend.redo() }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectAuto() }
+    Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectUsb() }
+    Shortcut { sequence: "W"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectWifi() }
+    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: tab === 0 ? backend.refresh() : link.refresh() }
+    Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.copyCommand() }
+    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !helpVisible; onActivated: userField.forceActiveFocus() }
+    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canUndo; onActivated: backend.undo() }
+    Shortcut { sequences: [StandardKey.Redo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canRedo; onActivated: backend.redo() }
 
     component RouteCard: Rectangle {
         property string title
@@ -107,6 +119,35 @@ ApplicationWindow {
         }
     }
 
+    component TabTitle: Item {
+        property string title
+        property bool selected
+        signal chosen()
+        implicitWidth: caption.implicitWidth + 2
+        implicitHeight: caption.implicitHeight + 10
+        Label {
+            id: caption
+            text: title
+            color: selected ? win.ink : win.muted
+            font.pixelSize: 15
+            font.bold: selected
+        }
+        Rectangle {
+            anchors.left: caption.left
+            anchors.right: caption.right
+            anchors.top: caption.bottom
+            anchors.topMargin: 4
+            height: 2
+            color: theme.accent
+            visible: selected
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: chosen()
+        }
+    }
+
     component KeyHint: Row {
         property string key
         property string action
@@ -137,15 +178,39 @@ ApplicationWindow {
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
 
-        Flickable {
-            id: scroller
+        ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
-            contentWidth: width
-            contentHeight: column.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            spacing: 8
+
+            Row {
+                spacing: 22
+                TabTitle {
+                    title: qsTr("Phone")
+                    selected: win.tab === 0
+                    onChosen: win.tab = 0
+                }
+                TabTitle {
+                    title: qsTr("Local Connection")
+                    selected: win.tab === 1
+                    onChosen: win.tab = 1
+                }
+            }
+
+            StackLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: win.tab
+
+                Flickable {
+                    id: scroller
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: column.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
             ColumnLayout {
                 id: column
@@ -360,6 +425,262 @@ ApplicationWindow {
                     KeyHint { key: "C"; action: qsTr("Copy the command") }
                     KeyHint { key: "E"; action: qsTr("Edit the phone") }
                     KeyHint { key: "?"; action: qsTr("Show shortcuts") }
+                }
+            }
+                }
+
+                Flickable {
+                    id: localScroller
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: localColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    ColumnLayout {
+                        id: localColumn
+                        width: localScroller.width
+                        spacing: 8
+
+                        Label {
+                            text: "Pocket"
+                            color: win.ink
+                            font.pixelSize: 28
+                            font.bold: true
+                        }
+                        Label {
+                            text: qsTr("Set a static address on this computer.")
+                            color: win.muted
+                            font.pixelSize: 15
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: qsTr("Interface")
+                                color: win.muted
+                                font.pixelSize: 13
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: qsTr("Check again")
+                                color: theme.accent
+                                font.pixelSize: 13
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: link.refresh()
+                                }
+                            }
+                        }
+
+                        Label {
+                            visible: link.interfaces.length === 0
+                            text: qsTr("No network interface")
+                            color: win.bad
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Column {
+                            id: nicColumn
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Repeater {
+                                model: link.interfaces
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: nicColumn.width
+                                    height: nicBody.implicitHeight + 28
+                                    radius: theme.radius
+                                    color: win.card
+                                    border.width: link.index === index ? 2 : 1
+                                    border.color: link.index === index ? theme.accent : win.line
+
+                                    Column {
+                                        id: nicBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 14
+                                        spacing: 4
+                                        Row {
+                                            spacing: 8
+                                            Rectangle {
+                                                width: 8
+                                                height: 8
+                                                radius: 4
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: modelData.address === "" ? win.muted : theme.accent
+                                            }
+                                            Label {
+                                                text: modelData.name
+                                                color: win.ink
+                                                font.pixelSize: 16
+                                            }
+                                        }
+                                        Label {
+                                            width: nicBody.width
+                                            text: modelData.address === "" ? win.kindName(modelData.kind)
+                                                                            : modelData.address + " · " + win.kindName(modelData.kind)
+                                            color: win.muted
+                                            font.pixelSize: 13
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: link.index = index
+                                    }
+                                }
+                            }
+                        }
+
+                        TextField {
+                            id: ipField
+                            placeholderText: qsTr("IP address")
+                            Material.roundedScale: theme.radius
+                            Layout.fillWidth: true
+                            selectByMouse: true
+                            inputMethodHints: Qt.ImhPreferNumbers
+                            validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                            Binding on text {
+                                when: !ipField.activeFocus
+                                value: link.address
+                            }
+                            onTextEdited: link.address = text
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            TextField {
+                                id: maskField
+                                placeholderText: qsTr("Subnet mask")
+                                Material.roundedScale: theme.radius
+                                Layout.fillWidth: true
+                                selectByMouse: true
+                                inputMethodHints: Qt.ImhPreferNumbers
+                                validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                                Binding on text {
+                                    when: !maskField.activeFocus
+                                    value: link.mask
+                                }
+                                onTextEdited: link.mask = text
+                            }
+                            TextField {
+                                id: gatewayField
+                                placeholderText: qsTr("Gateway")
+                                Material.roundedScale: theme.radius
+                                Layout.fillWidth: true
+                                selectByMouse: true
+                                inputMethodHints: Qt.ImhPreferNumbers
+                                validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                                Binding on text {
+                                    when: !gatewayField.activeFocus
+                                    value: link.gateway
+                                }
+                                onTextEdited: link.gateway = text
+                            }
+                        }
+
+                        Rectangle {
+                            radius: theme.radius
+                            color: theme.accent
+                            opacity: link.applying || link.index < 0 ? 0.45 : 1
+                            implicitWidth: applyText.implicitWidth + 28
+                            implicitHeight: applyText.implicitHeight + 14
+                            Label {
+                                id: applyText
+                                anchors.centerIn: parent
+                                text: qsTr("Apply")
+                                color: theme.accentForeground
+                                font.pixelSize: 14
+                                font.bold: true
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !link.applying && link.index >= 0
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: link.apply()
+                            }
+                        }
+
+                        Label {
+                            text: link.addressError !== "" ? link.addressError : link.addressNotice
+                            visible: text !== ""
+                            color: link.addressError !== "" ? win.bad : theme.accent
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            TextField {
+                                id: pingField
+                                placeholderText: qsTr("Other machine")
+                                Material.roundedScale: theme.radius
+                                Layout.fillWidth: true
+                                selectByMouse: true
+                                inputMethodHints: Qt.ImhPreferNumbers
+                                validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                                Binding on text {
+                                    when: !pingField.activeFocus
+                                    value: link.pingAddress
+                                }
+                                onTextEdited: link.pingAddress = text
+                            }
+                            Rectangle {
+                                radius: theme.radius
+                                color: win.card
+                                border.width: 1
+                                border.color: link.pinging ? win.line : theme.accent
+                                opacity: link.pinging ? 0.45 : 1
+                                implicitWidth: pingText.implicitWidth + 28
+                                implicitHeight: pingText.implicitHeight + 14
+                                Label {
+                                    id: pingText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Ping")
+                                    color: theme.accent
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: !link.pinging
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: link.ping()
+                                }
+                            }
+                        }
+
+                        Label {
+                            text: link.pingError !== "" ? link.pingError : link.pingNotice
+                            visible: text !== ""
+                            color: link.pingError !== "" ? win.bad : theme.accent
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Label {
+                            text: qsTr("NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.")
+                            color: win.muted
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
                 }
             }
         }

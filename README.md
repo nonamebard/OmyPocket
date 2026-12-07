@@ -18,6 +18,14 @@ Termux listens on port 8022.
 
 Pocket does not change the phone. While a USB session is opening it forwards `tcp:8022` to this computer, then runs `ssh`.
 
+## Local connection
+
+The Local Connection tab lists this computer's wired and wireless interfaces and the IPv4 address on each. Choose one, enter an address, subnet mask, and gateway, and Apply makes that the static address.
+
+NetworkManager, when it is installed, saves the profile and asks for permission itself. Otherwise Pocket runs `ip` and, unless it is already an administrator, asks through `pkexec`. That `ip` change is only the live address; it is gone after a reboot.
+
+Ping checks another machine from this computer and shows the round trip when the reply includes one. The window stays usable while either command runs.
+
 ## Keys
 
 | Key | Action |
