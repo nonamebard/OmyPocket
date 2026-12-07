@@ -40,6 +40,7 @@ jobs:
             curl \
             qt6-base \
             qt6-declarative \
+            qt6-svg \
             ttf-dejavu
           echo "Qt $(qmake6 -query QT_VERSION)"
           qmake6 -v

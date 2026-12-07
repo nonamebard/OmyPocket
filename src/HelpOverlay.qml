@@ -11,7 +11,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#cc070709"
+        color: "#ccffffff"
         MouseArea {
             anchors.fill: parent
             onClicked: root.close()
@@ -24,8 +24,8 @@ Item {
         width: Math.min(560, parent.width - 48)
         height: Math.min(sheet.implicitHeight + 36, parent.height - 48)
         radius: theme.radius
-        color: "#16161a"
-        border.color: "#2c2c32"
+        color: "#ffffff"
+        border.color: "#141414"
         border.width: 1
 
         Flickable {
@@ -43,9 +43,9 @@ Item {
 
                 Label {
                     text: qsTr("Shortcuts")
-                    color: "#f4f4f5"
+                    color: "#141414"
                     font.pixelSize: 20
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
 
                 ShortcutRow { key: "Space"; action: qsTr("Connect the fastest way") }
@@ -71,20 +71,22 @@ Item {
 
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#222228"
+            color: "#ffffff"
+            border.width: 1
+            border.color: "#141414"
             Layout.preferredWidth: keyText.implicitWidth + 16
             Layout.preferredHeight: keyText.implicitHeight + 8
             Label {
                 id: keyText
                 anchors.centerIn: parent
                 text: key
-                color: "#f4f4f5"
+                color: "#141414"
                 font.pixelSize: 13
             }
         }
         Label {
             text: action
-            color: "#f4f4f5"
+            color: "#141414"
             font.pixelSize: 14
             wrapMode: Text.WordWrap
             Layout.fillWidth: true

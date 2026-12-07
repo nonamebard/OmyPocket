@@ -4,7 +4,7 @@
 #include <QString>
 #include <QStringList>
 
-// The one phone Pocket knows. Empty user and host mean "not set yet".
+// The one phone OmyPocket knows. Empty user and host mean "not set yet".
 struct Phone {
     QString user;
     QString host;
@@ -75,3 +75,10 @@ QString wifiCaption(const QString &wifi);
 bool savePhone(const QString &path, const Phone &phone, QString *error);
 Phone loadPhone(const QString &path);
 bool validPort(int port);
+
+// Moves oldDir onto newDir when oldDir exists and newDir does not.
+// Leaves both alone when the new directory is already there.
+bool migrateConfigDirectory(const QString &oldDir, const QString &newDir);
+
+// ~/.config/omypocket/phone.json, after a one-time move from ~/.config/pocket.
+QString phoneConfigPath();

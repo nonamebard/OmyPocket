@@ -11,13 +11,34 @@
 namespace {
 QString trText(const char *source, int n = -1)
 {
-    return QCoreApplication::translate("Pocket", source, nullptr, n);
+    return QCoreApplication::translate("OmyPocket", source, nullptr, n);
 }
 }
 
 bool validPort(int port)
 {
     return port >= 1 && port <= 65535;
+}
+
+bool migrateConfigDirectory(const QString &oldDir, const QString &newDir)
+{
+    if (oldDir.isEmpty() || newDir.isEmpty() || QFileInfo(oldDir).absoluteFilePath() == QFileInfo(newDir).absoluteFilePath())
+        return false;
+    const QFileInfo oldInfo(oldDir);
+    if (!oldInfo.exists() || QFileInfo::exists(newDir))
+        return false;
+    const QString parent = QFileInfo(newDir).absolutePath();
+    if (!QDir().mkpath(parent))
+        return false;
+    return QDir().rename(oldInfo.absoluteFilePath(), QFileInfo(newDir).absoluteFilePath());
+}
+
+QString phoneConfigPath()
+{
+    const QString home = QDir::homePath();
+    const QString directory = home + QStringLiteral("/.config/omypocket");
+    migrateConfigDirectory(home + QStringLiteral("/.config/pocket"), directory);
+    return directory + QStringLiteral("/phone.json");
 }
 
 QString chooseRoute(const Phone &phone, const Reach &reach)
