@@ -1,12 +1,26 @@
 pkgname=omypocket
-pkgver=0.1.0
+pkgver=1.0.1a
 pkgrel=1
-pkgdesc='SSH into your Android phone'
+pkgdesc='SSH into an Android phone, built for Omarchians'
 arch=('x86_64' 'aarch64')
 license=('MIT')
-depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'xdg-desktop-portal' 'openssh' 'xdg-terminal-exec')
-optdepends=('android-tools: connect over USB with adb')
-makedepends=('gcc' 'make')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'qt6-wayland'
+  'openssh'
+  'xdg-terminal-exec'
+  'android-tools'
+  'networkmanager'
+  'polkit'
+)
+optdepends=(
+  'iproute2: set a live address when NetworkManager is not used'
+  'iputils: ping another machine from the WiReD tab'
+  'foot: open the SSH session on Hyprland'
+)
+makedepends=('gcc' 'make' 'qt6-base' 'qt6-declarative' 'qt6-svg')
 source=()
 sha256sums=()
 

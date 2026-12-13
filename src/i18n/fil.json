@@ -71,7 +71,7 @@
   "Apply": "Ilapat",
   "Other machine": "Ibang makina",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "Sine-save ng NetworkManager ang address. Kung wala ito, binabago ng Pocket ang kasalukuyang address at humihingi ng administrator.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "Sine-save ng NetworkManager ang address. Kung wala ito, binabago ng OmyPocket ang kasalukuyang address at humihingi ng administrator.",
   "Set the address, mask, and gateway.": "Ilagay ang address, mask, at gateway.",
   "The address is not a valid IP.": "Hindi wastong IP ang address.",
   "The mask is not a valid subnet mask.": "Hindi wastong subnet mask ang mask.",

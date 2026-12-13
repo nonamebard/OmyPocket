@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
         QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-        QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+        QGuiApplication::setApplicationVersion(QStringLiteral("1.0.1a"));
         Translator translator;
         app.installTranslator(&translator);
         return runCli(arguments);
@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(count, av.data());
     QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-    QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("1.0.1a"));
     QGuiApplication::setOrganizationName(QStringLiteral("omypocket"));
     // Matches the window to omypocket.desktop, so the compositor and the launcher
     // pick up the installed icon. The bundled copy is used before install.

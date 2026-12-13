@@ -71,7 +71,7 @@
   "Apply": "ใช้",
   "Other machine": "เครื่องอื่น",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager จะบันทึกที่อยู่ ถ้าไม่มี Pocket จะเปลี่ยนที่อยู่ที่ใช้อยู่และขอผู้ดูแล",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager จะบันทึกที่อยู่ ถ้าไม่มี OmyPocket จะเปลี่ยนที่อยู่ที่ใช้อยู่และขอผู้ดูแล",
   "Set the address, mask, and gateway.": "ใส่ที่อยู่ มาสก์ และเกตเวย์",
   "The address is not a valid IP.": "ที่อยู่ไม่ใช่ IP ที่ถูกต้อง",
   "The mask is not a valid subnet mask.": "มาสก์ไม่ใช่ซับเน็ตมาสก์ที่ถูกต้อง",

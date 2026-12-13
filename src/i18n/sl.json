@@ -71,7 +71,7 @@
   "Apply": "Uveljavi",
   "Other machine": "Drug računalnik",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager shrani naslov. Sicer Pocket spremeni trenutni naslov in zahteva skrbnika.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager shrani naslov. Sicer OmyPocket spremeni trenutni naslov in zahteva skrbnika.",
   "Set the address, mask, and gateway.": "Vnesite naslov, masko in prehod.",
   "The address is not a valid IP.": "Naslov ni veljaven IP.",
   "The mask is not a valid subnet mask.": "Maska ni veljavna maska podomrežja.",

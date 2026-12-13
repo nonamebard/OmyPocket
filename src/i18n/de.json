@@ -71,7 +71,7 @@
   "Apply": "Übernehmen",
   "Other machine": "Anderer Rechner",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager speichert die Adresse. Sonst ändert Pocket die aktive Adresse und fragt einen Administrator.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager speichert die Adresse. Sonst ändert OmyPocket die aktive Adresse und fragt einen Administrator.",
   "Set the address, mask, and gateway.": "Gib Adresse, Maske und Gateway an.",
   "The address is not a valid IP.": "Die Adresse ist keine gültige IP.",
   "The mask is not a valid subnet mask.": "Die Maske ist keine gültige Subnetzmaske.",

@@ -71,7 +71,7 @@
   "Apply": "Bruk",
   "Other machine": "Annen maskin",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager lagrer adressen. Ellers endrer Pocket den aktive adressen og ber om en administrator.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager lagrer adressen. Ellers endrer OmyPocket den aktive adressen og ber om en administrator.",
   "Set the address, mask, and gateway.": "Oppgi adresse, maske og gateway.",
   "The address is not a valid IP.": "Adressen er ikke en gyldig IP.",
   "The mask is not a valid subnet mask.": "Masken er ikke en gyldig undernettmaske.",

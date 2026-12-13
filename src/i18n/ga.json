@@ -71,7 +71,7 @@
   "Apply": "Cuir i bhfeidhm",
   "Other machine": "Meaisín eile",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "Sábhálann NetworkManager an seoladh. Murach sin, athraíonn Pocket an seoladh beo agus iarrann sé riarthóir.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "Sábhálann NetworkManager an seoladh. Murach sin, athraíonn OmyPocket an seoladh beo agus iarrann sé riarthóir.",
   "Set the address, mask, and gateway.": "Socraigh an seoladh, an masc agus an geata.",
   "The address is not a valid IP.": "Ní IP bailí an seoladh.",
   "The mask is not a valid subnet mask.": "Ní masc folíonra bailí an masc.",

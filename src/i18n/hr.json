@@ -71,7 +71,7 @@
   "Apply": "Primijeni",
   "Other machine": "Drugo računalo",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager sprema adresu. Inače Pocket mijenja aktivnu adresu i traži administratora.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager sprema adresu. Inače OmyPocket mijenja aktivnu adresu i traži administratora.",
   "Set the address, mask, and gateway.": "Unesite adresu, masku i pristupnik.",
   "The address is not a valid IP.": "Adresa nije valjana IP.",
   "The mask is not a valid subnet mask.": "Maska nije valjana maska podmreže.",

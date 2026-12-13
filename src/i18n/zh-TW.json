@@ -71,7 +71,7 @@
   "Apply": "套用",
   "Other machine": "另一台機器",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager 會儲存位址。否則 Pocket 會變更目前位址，並要求管理員權限。",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager 會儲存位址。否則 OmyPocket 會變更目前位址，並要求管理員權限。",
   "Set the address, mask, and gateway.": "填寫位址、遮罩和閘道。",
   "The address is not a valid IP.": "這個位址不是有效的 IP。",
   "The mask is not a valid subnet mask.": "這個遮罩不是有效的子網路遮罩。",

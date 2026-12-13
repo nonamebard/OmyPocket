@@ -71,7 +71,7 @@
   "Apply": "Käytä",
   "Other machine": "Toinen kone",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager tallentaa osoitteen. Muuten Pocket vaihtaa käytössä olevan osoitteen ja pyytää ylläpitäjää.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager tallentaa osoitteen. Muuten OmyPocket vaihtaa käytössä olevan osoitteen ja pyytää ylläpitäjää.",
   "Set the address, mask, and gateway.": "Anna osoite, peite ja yhdyskäytävä.",
   "The address is not a valid IP.": "Osoite ei ole kelvollinen IP.",
   "The mask is not a valid subnet mask.": "Peite ei ole kelvollinen aliverkon peite.",

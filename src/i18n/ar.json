@@ -71,7 +71,7 @@
   "Apply": "تطبيق",
   "Other machine": "جهاز آخر",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "يحفظ NetworkManager العنوان. وإلا يغيّر Pocket العنوان الحالي ويطلب مسؤولًا.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "يحفظ NetworkManager العنوان. وإلا يغيّر OmyPocket العنوان الحالي ويطلب مسؤولًا.",
   "Set the address, mask, and gateway.": "عيّن العنوان والقناع والبوابة.",
   "The address is not a valid IP.": "العنوان ليس IP صالحًا.",
   "The mask is not a valid subnet mask.": "القناع ليس قناع شبكة فرعية صالحًا.",

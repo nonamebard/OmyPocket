@@ -71,7 +71,7 @@
   "Apply": "பயன்படுத்து",
   "Other machine": "வேறு கணினி",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager முகவரியைச் சேமிக்கிறது. இல்லையெனில் Pocket தற்போதைய முகவரியை மாற்றி நிர்வாகியைக் கேட்கிறது.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager முகவரியைச் சேமிக்கிறது. இல்லையெனில் OmyPocket தற்போதைய முகவரியை மாற்றி நிர்வாகியைக் கேட்கிறது.",
   "Set the address, mask, and gateway.": "முகவரி, மறைமுகம், நுழைவாயில் ஆகியவற்றை நிரப்பவும்.",
   "The address is not a valid IP.": "முகவரி செல்லுபடியாகும் IP அல்ல.",
   "The mask is not a valid subnet mask.": "மறைமுகம் செல்லுபடியாகும் துணைவலை மறைமுகம் அல்ல.",

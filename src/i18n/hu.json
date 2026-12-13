@@ -71,7 +71,7 @@
   "Apply": "Alkalmaz",
   "Other machine": "Másik gép",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "A NetworkManager elmenti a címet. Különben a Pocket megváltoztatja az élő címet, és rendszergazdát kér.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "A NetworkManager elmenti a címet. Különben az OmyPocket megváltoztatja az élő címet, és rendszergazdát kér.",
   "Set the address, mask, and gateway.": "Add meg a címet, a maszkot és az átjárót.",
   "The address is not a valid IP.": "A cím nem érvényes IP.",
   "The mask is not a valid subnet mask.": "A maszk nem érvényes alhálózati maszk.",

@@ -71,7 +71,7 @@
   "Apply": "لاگو کریں",
   "Other machine": "دوسری مشین",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager پتہ محفوظ کرتا ہے۔ ورنہ Pocket موجودہ پتہ بدلتا ہے اور منتظم مانگتا ہے۔",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager پتہ محفوظ کرتا ہے۔ ورنہ OmyPocket موجودہ پتہ بدلتا ہے اور منتظم مانگتا ہے۔",
   "Set the address, mask, and gateway.": "پتہ، ماسک اور گیٹ وے بھریں۔",
   "The address is not a valid IP.": "پتہ درست IP نہیں ہے۔",
   "The mask is not a valid subnet mask.": "ماسک درست سب نیٹ ماسک نہیں ہے۔",

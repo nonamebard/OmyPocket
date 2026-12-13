@@ -71,7 +71,7 @@
   "Apply": "Virkja",
   "Other machine": "Önnur vél",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager vistar vistfangið. Annars breytir Pocket virka vistfanginu og biður um stjórnanda.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager vistar vistfangið. Annars breytir OmyPocket virka vistfanginu og biður um stjórnanda.",
   "Set the address, mask, and gateway.": "Settu vistfang, síu og gátt.",
   "The address is not a valid IP.": "Vistfangið er ekki gilt IP.",
   "The mask is not a valid subnet mask.": "Sían er ekki gild undirnetssía.",

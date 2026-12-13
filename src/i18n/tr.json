@@ -71,7 +71,7 @@
   "Apply": "Uygula",
   "Other machine": "Diğer makine",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager adresi kaydeder. Yoksa Pocket etkin adresi değiştirir ve bir yönetici ister.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager adresi kaydeder. Yoksa OmyPocket etkin adresi değiştirir ve bir yönetici ister.",
   "Set the address, mask, and gateway.": "Adresi, maskeyi ve ağ geçidini girin.",
   "The address is not a valid IP.": "Adres geçerli bir IP değil.",
   "The mask is not a valid subnet mask.": "Maske geçerli bir alt ağ maskesi değil.",

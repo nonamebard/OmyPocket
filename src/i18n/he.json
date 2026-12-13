@@ -71,7 +71,7 @@
   "Apply": "החלה",
   "Other machine": "מחשב אחר",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager שומר את הכתובת. אחרת Pocket משנה את הכתובת הפעילה ומבקש מנהל.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager שומר את הכתובת. אחרת OmyPocket משנה את הכתובת הפעילה ומבקש מנהל.",
   "Set the address, mask, and gateway.": "הגדירו כתובת, מסיכה ושער.",
   "The address is not a valid IP.": "הכתובת אינה IP תקין.",
   "The mask is not a valid subnet mask.": "המסיכה אינה מסיכת רשת משנה תקינה.",

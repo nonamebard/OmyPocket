@@ -71,7 +71,7 @@
   "Apply": "প্রয়োগ",
   "Other machine": "অন্য মেশিন",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager ঠিকানা সেভ করে। না থাকলে Pocket চলতি ঠিকানা বদলায় এবং প্রশাসক চায়।",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager ঠিকানা সেভ করে। না থাকলে OmyPocket চলতি ঠিকানা বদলায় এবং প্রশাসক চায়।",
   "Set the address, mask, and gateway.": "ঠিকানা, মাস্ক এবং গেটওয়ে দিন।",
   "The address is not a valid IP.": "ঠিকানাটি বৈধ IP নয়।",
   "The mask is not a valid subnet mask.": "মাস্কটি বৈধ সাবনেট মাস্ক নয়।",
