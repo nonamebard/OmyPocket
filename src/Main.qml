@@ -42,7 +42,7 @@ ApplicationWindow {
     readonly property color hover: dark ? "#2A2A2A" : "#F0F0F0"
     readonly property color scrim: dark ? "#E6111111" : "#D9FFFFFF"
     readonly property color bad: ink
-    readonly property string meteor: dark ? "qrc:/meteor-light.svg" : "qrc:/meteor-dark.svg"
+    readonly property string meteor: dark ? "qrc:/meteor-light.png" : "qrc:/meteor-dark.png"
 
     function kindName(kind) {
         return kind === "wireless" ? qsTr("Wireless") : qsTr("Wired")
@@ -132,8 +132,6 @@ ApplicationWindow {
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
-                sourceSize.width: 66
-                sourceSize.height: 66
             }
             Label {
                 text: "OmyPocket built for Omarchians with Care"
@@ -441,16 +439,29 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumHeight: 72
                     spacing: 14
-                    Image {
-                        source: win.meteor
+                    Item {
+                        implicitWidth: 52
+                        implicitHeight: 52
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                        sourceSize.width: 156
-                        sourceSize.height: 156
+                        Layout.minimumWidth: 52
+                        Layout.minimumHeight: 52
+                        Layout.maximumWidth: 52
+                        Layout.maximumHeight: 52
+                        Layout.alignment: Qt.AlignVCenter
+                        clip: true
+                        Image {
+                            id: hero
+                            anchors.fill: parent
+                            source: win.meteor
+                            fillMode: Image.PreserveAspectFit
+                            verticalAlignment: Image.AlignVCenter
+                            horizontalAlignment: Image.AlignHCenter
+                            smooth: true
+                            mipmap: true
+                        }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
