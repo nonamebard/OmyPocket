@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "appearance.h"
 #include "backend.h"
 #include "link.h"
 #include "phone.h"
@@ -738,6 +739,24 @@ private slots:
         QVERIFY(moved.seek(0));
         QCOMPARE(moved.readAll(), QByteArrayLiteral("{\"user\":\"u0\"}"));
         QVERIFY(!migrateConfigDirectory(root.filePath(QStringLiteral("missing")), root.filePath(QStringLiteral("also-missing"))));
+    }
+
+    void appearanceDefaultsToDarkAndRemembersLight()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("theme"));
+        Appearance first(path);
+        QCOMPARE(first.dark(), true);
+        first.setDark(false);
+        QCOMPARE(first.dark(), false);
+        Appearance second(path);
+        QCOMPARE(second.dark(), false);
+        second.setDark(true);
+        Appearance third(path);
+        QCOMPARE(third.dark(), true);
+        second.setDark(false);
+        QCOMPARE(second.dark(), false);
     }
 
     void desktopFileNamesEveryLanguage()

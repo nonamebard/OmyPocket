@@ -96,5 +96,7 @@
     "one": "%n telefono su USB",
     "many": "%n di telefoni su USB",
     "other": "%n telefoni su USB"
-  }
+  },
+  "Dark": "Scuro",
+  "Light": "Chiaro"
 }

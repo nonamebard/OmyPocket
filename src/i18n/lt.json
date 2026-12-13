@@ -96,5 +96,7 @@
     "one": "%n telefonas per USB",
     "few": "%n telefonai per USB",
     "other": "%n telefonų per USB"
-  }
+  },
+  "Dark": "Tamsi",
+  "Light": "Šviesi"
 }

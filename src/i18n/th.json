@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "ตอบกลับใน %1 ms",
   "%n phones on USB": {
     "other": "โทรศัพท์ %n เครื่องบน USB"
-  }
+  },
+  "Dark": "มืด",
+  "Light": "สว่าง"
 }

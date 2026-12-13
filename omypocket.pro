@@ -10,6 +10,7 @@ HEADERS += \
     src/link.h \
     src/phone.h \
     src/system.h \
+    src/appearance.h \
     src/theme.h \
     src/translator.h
 
@@ -20,6 +21,7 @@ SOURCES += \
     src/link.cpp \
     src/phone.cpp \
     src/system.cpp \
+    src/appearance.cpp \
     src/theme.cpp \
     src/translator.cpp
 

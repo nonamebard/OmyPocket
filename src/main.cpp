@@ -9,6 +9,7 @@
 #include <QQuickStyle>
 #include <QUrl>
 
+#include "appearance.h"
 #include "backend.h"
 #include "cli.h"
 #include "link.h"
@@ -79,6 +80,7 @@ int main(int argc, char *argv[])
     app.installTranslator(&translator);
 
     Theme theme;
+    Appearance appearance;
     Backend backend(phoneConfigPath());
     Link link;
 
@@ -88,6 +90,7 @@ int main(int argc, char *argv[])
     QObject::connect(&translator, &Translator::changed, &link, &Link::retranslate);
     engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("appearance"), &appearance);
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("link"), &link);
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));

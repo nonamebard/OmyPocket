@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "simu %n kwenye USB",
     "other": "simu %n kwenye USB"
-  }
+  },
+  "Dark": "Giza",
+  "Light": "Mwanga"
 }

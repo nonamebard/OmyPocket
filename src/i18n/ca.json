@@ -96,5 +96,7 @@
     "one": "%n telèfon a l'USB",
     "many": "%n de telèfons a l'USB",
     "other": "%n telèfons a l'USB"
-  }
+  },
+  "Dark": "Fosc",
+  "Light": "Clar"
 }

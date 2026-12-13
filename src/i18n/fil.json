@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n telepono sa USB",
     "other": "%n telepono sa USB"
-  }
+  },
+  "Dark": "Madilim",
+  "Light": "Maliwanag"
 }

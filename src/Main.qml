@@ -9,15 +9,17 @@ ApplicationWindow {
     height: 720
     minimumWidth: 680
     minimumHeight: 600
-    // Hyprland draws this on one line in the title bar, right after the window icon.
+    // Task switchers still read this. The bar itself is drawn below so the type can breathe.
     title: "OmyPocket built for Omarchians with Care"
+    flags: Qt.Window | Qt.FramelessWindowHint
     visible: true
-    color: "#111111"
+    property bool dark: appearance.dark
+    color: page
 
-    Material.theme: Material.Dark
-    Material.accent: "#EDEDED"
-    Material.foreground: "#EDEDED"
-    Material.background: "#111111"
+    Material.theme: dark ? Material.Dark : Material.Light
+    Material.accent: ink
+    Material.foreground: ink
+    Material.background: page
 
     FontLoader { id: outfit; source: "qrc:/fonts/Outfit-Regular.ttf" }
     FontLoader { id: outfitSemi; source: "qrc:/fonts/Outfit-SemiBold.ttf" }
@@ -29,13 +31,18 @@ ApplicationWindow {
     property int tab: 0
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
         || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
-    readonly property color ink: "#EDEDED"
-    readonly property color muted: "#9A9A9A"
-    readonly property color card: "#161616"
-    readonly property color field: "#1A1A1A"
-    readonly property color line: "#333333"
-    readonly property color stroke: "#444444"
-    readonly property color bad: "#EDEDED"
+    readonly property color page: dark ? "#111111" : "#FFFFFF"
+    readonly property color ink: dark ? "#EDEDED" : "#141414"
+    readonly property color muted: dark ? "#9A9A9A" : "#6E6E6E"
+    readonly property color card: dark ? "#161616" : "#FFFFFF"
+    readonly property color field: dark ? "#1A1A1A" : "#FFFFFF"
+    readonly property color line: dark ? "#333333" : "#E2E2E2"
+    readonly property color stroke: dark ? "#444444" : "#C8C8C8"
+    readonly property color bar: dark ? "#161616" : "#FFFFFF"
+    readonly property color hover: dark ? "#2A2A2A" : "#F0F0F0"
+    readonly property color scrim: dark ? "#E6111111" : "#D9FFFFFF"
+    readonly property color bad: ink
+    readonly property string meteor: dark ? "qrc:/meteor-light.svg" : "qrc:/meteor-dark.svg"
 
     function kindName(kind) {
         return kind === "wireless" ? qsTr("Wireless") : qsTr("Wired")
@@ -65,6 +72,97 @@ ApplicationWindow {
     Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !helpVisible; onActivated: userField.forceActiveFocus() }
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canUndo; onActivated: backend.undo() }
     Shortcut { sequences: [StandardKey.Redo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canRedo; onActivated: backend.redo() }
+
+    component TitleButton: Rectangle {
+        id: cap
+        property string glyph
+        signal activated()
+        implicitWidth: 34
+        implicitHeight: 26
+        radius: 4
+        color: hot.containsMouse ? win.hover : "transparent"
+        Label {
+            anchors.centerIn: parent
+            text: cap.glyph
+            color: win.ink
+            font.family: "sans-serif"
+            font.pixelSize: 15
+            font.weight: Font.Normal
+        }
+        MouseArea {
+            id: hot
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: cap.activated()
+        }
+    }
+
+    header: Rectangle {
+        id: titleBar
+        color: win.bar
+        implicitHeight: 44
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: win.line
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            onPressed: win.startSystemMove()
+            onDoubleClicked: win.visibility = win.visibility === Window.Maximized ? Window.Windowed : Window.Maximized
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 12
+
+            Image {
+                source: win.meteor
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                Layout.alignment: Qt.AlignVCenter
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                sourceSize.width: 66
+                sourceSize.height: 66
+            }
+            Label {
+                text: "OmyPocket built for Omarchians with Care"
+                color: win.ink
+                font.family: outfit.name
+                font.weight: Font.Normal
+                font.pixelSize: 15
+                font.letterSpacing: 4.2
+                font.wordSpacing: 6
+                font.hintingPreference: Font.PreferNoHinting
+                renderType: Text.QtRendering
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
+                elide: Text.ElideNone
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+            }
+            RowLayout {
+                spacing: 2
+                Layout.alignment: Qt.AlignVCenter
+                TitleButton { glyph: "–"; onActivated: win.showMinimized() }
+                TitleButton {
+                    glyph: win.visibility === Window.Maximized ? "❐" : "□"
+                    onActivated: win.visibility = win.visibility === Window.Maximized ? Window.Windowed : Window.Maximized
+                }
+                TitleButton { glyph: "×"; onActivated: Qt.quit() }
+            }
+        }
+    }
 
     component RouteCard: Rectangle {
         property string title
@@ -125,6 +223,62 @@ ApplicationWindow {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: chosen()
+        }
+    }
+
+    component ThemeToggle: Rectangle {
+        implicitWidth: choices.implicitWidth + 6
+        implicitHeight: 30
+        radius: 15
+        color: win.page
+        border.width: 1
+        border.color: win.stroke
+
+        Row {
+            id: choices
+            anchors.centerIn: parent
+            spacing: 0
+
+            Rectangle {
+                width: Math.max(darkText.implicitWidth, lightText.implicitWidth) + 20
+                height: 24
+                radius: 12
+                color: win.dark ? win.ink : "transparent"
+                Label {
+                    id: darkText
+                    anchors.centerIn: parent
+                    text: qsTr("Dark")
+                    color: win.dark ? win.page : win.muted
+                    font.family: outfit.name
+                    font.pixelSize: 12
+                    font.weight: Font.Normal
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: appearance.dark = true
+                }
+            }
+            Rectangle {
+                width: Math.max(darkText.implicitWidth, lightText.implicitWidth) + 20
+                height: 24
+                radius: 12
+                color: win.dark ? "transparent" : win.ink
+                Label {
+                    id: lightText
+                    anchors.centerIn: parent
+                    text: qsTr("Light")
+                    color: win.dark ? win.muted : win.page
+                    font.family: outfit.name
+                    font.pixelSize: 12
+                    font.weight: Font.Normal
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: appearance.dark = false
+                }
+            }
         }
     }
 
@@ -236,18 +390,25 @@ ApplicationWindow {
             anchors.margins: 16
             spacing: 8
 
-            Row {
-                spacing: 22
-                TabTitle {
-                    title: qsTr("ADB")
-                    selected: win.tab === 0
-                    onChosen: win.tab = 0
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Row {
+                    spacing: 22
+                    Layout.alignment: Qt.AlignVCenter
+                    TabTitle {
+                        title: qsTr("ADB")
+                        selected: win.tab === 0
+                        onChosen: win.tab = 0
+                    }
+                    TabTitle {
+                        title: qsTr("WiReD")
+                        selected: win.tab === 1
+                        onChosen: win.tab = 1
+                    }
                 }
-                TabTitle {
-                    title: qsTr("WiReD")
-                    selected: win.tab === 1
-                    onChosen: win.tab = 1
-                }
+                Item { Layout.fillWidth: true; Layout.minimumWidth: 12 }
+                ThemeToggle { Layout.alignment: Qt.AlignVCenter }
             }
 
             StackLayout {
@@ -282,7 +443,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 14
                     Image {
-                        source: "qrc:/omypocket.svg"
+                        source: win.meteor
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
                         fillMode: Image.PreserveAspectFit
@@ -810,7 +971,55 @@ ApplicationWindow {
         HelpOverlay {
             anchors.fill: parent
             open: win.helpVisible
+            ink: win.ink
+            card: win.card
+            field: win.field
+            line: win.line
+            stroke: win.stroke
+            scrim: win.scrim
             onClose: win.helpVisible = false
         }
+    }
+
+    // Thin edges keep a frameless window resizable. They sit above the page and do not take clicks from the title text.
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        width: 5
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        cursorShape: Qt.SizeHorCursor
+        onPressed: win.startSystemResize(Qt.LeftEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        width: 5
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        cursorShape: Qt.SizeHorCursor
+        onPressed: win.startSystemResize(Qt.RightEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        height: 5
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        cursorShape: Qt.SizeVerCursor
+        onPressed: win.startSystemResize(Qt.TopEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        height: 5
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        cursorShape: Qt.SizeVerCursor
+        onPressed: win.startSystemResize(Qt.BottomEdge)
     }
 }

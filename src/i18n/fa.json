@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n تلفن روی USB",
     "other": "%n تلفن روی USB"
-  }
+  },
+  "Dark": "تیره",
+  "Light": "روشن"
 }

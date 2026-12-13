@@ -96,5 +96,7 @@
     "one": "%n telefon pe USB",
     "few": "%n telefoane pe USB",
     "other": "%n de telefoane pe USB"
-  }
+  },
+  "Dark": "Întunecat",
+  "Light": "Luminos"
 }

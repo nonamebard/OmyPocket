@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n Telefon an USB",
     "other": "%n Telefone an USB"
-  }
+  },
+  "Dark": "Dunkel",
+  "Light": "Hell"
 }

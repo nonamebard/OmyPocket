@@ -96,5 +96,7 @@
     "one": "%n celular no USB",
     "many": "%n de celulares no USB",
     "other": "%n celulares no USB"
-  }
+  },
+  "Dark": "Escuro",
+  "Light": "Claro"
 }

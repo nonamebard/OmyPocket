@@ -2,6 +2,8 @@
     <qresource prefix="/">
         <file alias="Main.qml">Main.qml</file>
         <file alias="omypocket.svg">../pkgbuild/omypocket.svg</file>
+        <file alias="meteor-light.svg">meteor-light.svg</file>
+        <file alias="meteor-dark.svg">meteor-dark.svg</file>
         <file alias="fonts/Outfit-Regular.ttf">fonts/Outfit-Regular.ttf</file>
         <file alias="fonts/Outfit-SemiBold.ttf">fonts/Outfit-SemiBold.ttf</file>
         <file alias="fonts/Outfit-Bold.ttf">fonts/Outfit-Bold.ttf</file>

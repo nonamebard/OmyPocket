@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "%1 毫秒後回覆。",
   "%n phones on USB": {
     "other": "USB 上有 %n 支手機"
-  }
+  },
+  "Dark": "深色",
+  "Light": "淺色"
 }

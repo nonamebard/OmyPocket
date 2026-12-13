@@ -6,12 +6,18 @@ import QtQuick.Layouts
 Item {
     id: root
     property bool open: false
+    property color ink: "#EDEDED"
+    property color card: "#161616"
+    property color field: "#1A1A1A"
+    property color line: "#333333"
+    property color stroke: "#444444"
+    property color scrim: "#E6111111"
     signal close()
     visible: open
 
     Rectangle {
         anchors.fill: parent
-        color: "#e6111111"
+        color: root.scrim
         MouseArea {
             anchors.fill: parent
             onClicked: root.close()
@@ -24,8 +30,8 @@ Item {
         width: Math.min(560, parent.width - 48)
         height: Math.min(sheet.implicitHeight + 36, parent.height - 48)
         radius: theme.radius
-        color: "#161616"
-        border.color: "#333333"
+        color: root.card
+        border.color: root.line
         border.width: 1
 
         Flickable {
@@ -43,7 +49,7 @@ Item {
 
                 Label {
                     text: qsTr("Shortcuts")
-                    color: "#EDEDED"
+                    color: root.ink
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
                 }
@@ -71,22 +77,22 @@ Item {
 
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#1A1A1A"
+            color: root.field
             border.width: 1
-            border.color: "#444444"
+            border.color: root.stroke
             Layout.preferredWidth: keyText.implicitWidth + 16
             Layout.preferredHeight: keyText.implicitHeight + 8
             Label {
                 id: keyText
                 anchors.centerIn: parent
                 text: key
-                color: "#EDEDED"
+                color: root.ink
                 font.pixelSize: 13
             }
         }
         Label {
             text: action
-            color: "#EDEDED"
+            color: root.ink
             font.pixelSize: 14
             wrapMode: Text.WordWrap
             Layout.fillWidth: true

@@ -96,5 +96,7 @@
     "one": "%n telemóvel no USB",
     "many": "%n de telemóveis no USB",
     "other": "%n telemóveis no USB"
-  }
+  },
+  "Dark": "Escuro",
+  "Light": "Claro"
 }

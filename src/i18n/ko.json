@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "%1 ms 만에 응답했습니다.",
   "%n phones on USB": {
     "other": "USB에 휴대폰 %n대"
-  }
+  },
+  "Dark": "어둡게",
+  "Light": "밝게"
 }
