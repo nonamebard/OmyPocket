@@ -71,7 +71,7 @@
   "Apply": "Taikyti",
   "Other machine": "Kita mašina",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager išsaugo adresą. Kitu atveju Pocket pakeičia dabartinį adresą ir prašo administratoriaus.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager išsaugo adresą. Kitu atveju OmyPocket pakeičia dabartinį adresą ir prašo administratoriaus.",
   "Set the address, mask, and gateway.": "Nurodykite adresą, kaukę ir šliuzą.",
   "The address is not a valid IP.": "Adresas nėra tinkamas IP.",
   "The mask is not a valid subnet mask.": "Kaukė nėra tinkama potinklio kaukė.",

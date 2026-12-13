@@ -71,7 +71,7 @@
   "Apply": "Rakenda",
   "Other machine": "Teine masin",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager salvestab aadressi. Muidu muudab Pocket aktiivset aadressi ja küsib administraatorit.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager salvestab aadressi. Muidu muudab OmyPocket aktiivset aadressi ja küsib administraatorit.",
   "Set the address, mask, and gateway.": "Määra aadress, mask ja lüüs.",
   "The address is not a valid IP.": "Aadress ei ole kehtiv IP.",
   "The mask is not a valid subnet mask.": "Mask ei ole kehtiv alamvõrgu mask.",

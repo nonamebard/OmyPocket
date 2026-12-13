@@ -71,7 +71,7 @@
   "Apply": "Применить",
   "Other machine": "Другая машина",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager сохраняет адрес. Иначе Pocket меняет текущий адрес и запрашивает администратора.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager сохраняет адрес. Иначе OmyPocket меняет текущий адрес и запрашивает администратора.",
   "Set the address, mask, and gateway.": "Укажите адрес, маску и шлюз.",
   "The address is not a valid IP.": "Адрес не является верным IP.",
   "The mask is not a valid subnet mask.": "Маска не является верной маской подсети.",

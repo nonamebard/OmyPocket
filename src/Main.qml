@@ -968,7 +968,7 @@ ApplicationWindow {
                         }
 
                         Label {
-                            text: qsTr("NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.")
+                            text: qsTr("NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.")
                             color: win.muted
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap

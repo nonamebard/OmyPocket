@@ -71,7 +71,7 @@
   "Apply": "යොදන්න",
   "Other machine": "වෙනත් යන්ත්‍රය",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager ලිපිනය සුරකියි. නැතිනම් Pocket වත්මන් ලිපිනය වෙනස් කර පරිපාලකයෙකු ඉල්ලයි.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager ලිපිනය සුරකියි. නැතිනම් OmyPocket වත්මන් ලිපිනය වෙනස් කර පරිපාලකයෙකු ඉල්ලයි.",
   "Set the address, mask, and gateway.": "ලිපිනය, ආවරණය සහ ගේට්වේ සකසන්න.",
   "The address is not a valid IP.": "ලිපිනය වලංගු IP එකක් නොවේ.",
   "The mask is not a valid subnet mask.": "ආවරණය වලංගු උපජාල ආවරණයක් නොවේ.",

@@ -71,7 +71,7 @@
   "Apply": "적용",
   "Other machine": "다른 컴퓨터",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager가 주소를 저장합니다. 없으면 Pocket이 현재 주소를 바꾸고 관리자 권한을 요청합니다.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager가 주소를 저장합니다. 없으면 OmyPocket이 현재 주소를 바꾸고 관리자 권한을 요청합니다.",
   "Set the address, mask, and gateway.": "주소, 마스크, 게이트웨이를 입력하세요.",
   "The address is not a valid IP.": "주소가 올바른 IP가 아닙니다.",
   "The mask is not a valid subnet mask.": "마스크가 올바른 서브넷 마스크가 아닙니다.",

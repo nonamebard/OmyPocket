@@ -71,7 +71,7 @@
   "Apply": "Aplica",
   "Other machine": "Una altra màquina",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager desa l'adreça. Si no, Pocket canvia l'adreça activa i demana un administrador.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager desa l'adreça. Si no, OmyPocket canvia l'adreça activa i demana un administrador.",
   "Set the address, mask, and gateway.": "Indiqueu l'adreça, la màscara i la passarel·la.",
   "The address is not a valid IP.": "L'adreça no és una IP vàlida.",
   "The mask is not a valid subnet mask.": "La màscara no és una màscara de subxarxa vàlida.",

@@ -71,7 +71,7 @@
   "Apply": "Tumia",
   "Other machine": "Mashine nyingine",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager huhifadhi anwani. Vinginevyo Pocket hubadilisha anwani inayotumika na kuomba msimamizi.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager huhifadhi anwani. Vinginevyo OmyPocket hubadilisha anwani inayotumika na kuomba msimamizi.",
   "Set the address, mask, and gateway.": "Weka anwani, barakoa na lango.",
   "The address is not a valid IP.": "Anwani si IP halali.",
   "The mask is not a valid subnet mask.": "Barakoa si barakoa halali ya subnet.",

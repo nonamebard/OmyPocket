@@ -2,13 +2,19 @@
 
 [![CI](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml/badge.svg)](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml)
 
-![OmyPocket for Omarchians](img/omypocket-logo.png)
+OmyPocket v1.0.1a — built for Omarchians with Care.
 
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
-![OmyPocket, ready to connect over USB](img/omypocket.png)
+![OmyPocket ADB tab in the dark theme](img/omypocket.png)
 
 Press Space to connect. The cable wins when `adb` sees an authorized phone, so the session still works after the phone leaves the Wi-Fi. The command OmyPocket will run is on screen, and you can copy it.
+
+The window is a dark monochrome Outfit UI. **Dark / Light** in the top corner switches theme and writes the choice to `~/.config/omypocket/theme` (`dark` or `light`, one word). Dark is the default the first time you open it. The meteor in the title bar and on the ADB page follows the theme.
+
+![OmyPocket WiReD tab in the dark theme](img/omypocket-wired.png)
+
+![OmyPocket ADB tab in the light theme](img/omypocket-light.png)
 
 ## On the phone
 
@@ -22,11 +28,11 @@ Termux listens on port 8022.
 
 OmyPocket does not change the phone. While a USB session is opening it forwards `tcp:8022` to this computer, then runs `ssh`.
 
-## Local connection
+## WiReD
 
-The Local Connection tab lists this computer's wired and wireless interfaces and the IPv4 address on each. Choose one, enter an address, subnet mask, and gateway, and Apply makes that the static address.
+The WiReD tab lists this computer's wired and wireless interfaces and the IPv4 address on each. Choose one, enter an address, subnet mask, and gateway, and Apply makes that the static address.
 
-NetworkManager, when it is installed, saves the profile and asks for permission itself. Otherwise Pocket runs `ip` and, unless it is already an administrator, asks through `pkexec`. That `ip` change is only the live address; it is gone after a reboot.
+NetworkManager, when it is installed, saves the profile and asks for permission itself. Otherwise OmyPocket runs `ip` and, unless it is already an administrator, asks through `pkexec`. That `ip` change is only the live address; it is gone after a reboot.
 
 Ping checks another machine from this computer and shows the round trip when the reply includes one. The window stays usable while either command runs.
 
@@ -46,7 +52,7 @@ Ping checks another machine from this computer and shows the round trip when the
 | Q | Quit |
 | Esc | Close the shortcut list |
 
-Settings are saved as you type, in `~/.config/omypocket/phone.json`. An existing `~/.config/pocket` directory is moved there the first time OmyPocket starts, when the new directory is not already present.
+Settings are saved as you type, in `~/.config/omypocket/phone.json`. An existing `~/.config/pocket` directory is moved there the first time OmyPocket starts, when the new directory is not already present. The theme file is separate, at `~/.config/omypocket/theme`.
 
 ## From a shell
 
@@ -62,7 +68,51 @@ omypocket skill [install]
 
 `omypocket skill install` writes a short agent skill to `~/.agents/skills/omypocket/`.
 
-## Build
+## Install
+
+`install.sh` detects the distro and installs missing packages with the native package manager. It does not remove or reinstall packages you already have (`pacman -S --needed`, `apt-get install`, or `dnf install`). Running it again is safe.
+
+| System | Package manager | What it installs |
+| --- | --- | --- |
+| Arch, Omarchy | `pacman` | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `iproute2`, `iputils`. `--from-source` also installs `base-devel` and builds with `makepkg -si --needed`. |
+| Debian, Ubuntu | `apt-get` | Qt 6 libraries and QML modules (including `qml6-module-qtqml-workerscript`, which the window needs and Debian splits out of Qt Quick), `openssh-client`, `adb`, `network-manager`, `pkexec`, `iproute2`, `iputils-ping`, `xdg-terminal-exec`. `--from-source` also installs `build-essential`, `qmake6`, and the Qt 6 dev packages, then runs `./bin/build`. |
+| Fedora | `dnf` | `qt6-qtbase`, `qt6-qtdeclarative`, `qt6-qtsvg`, `qt6-qtwayland`, `openssh-clients`, `android-tools`, `NetworkManager`, `polkit`, `iproute`, `iputils`, `xdg-terminal-exec`. `--from-source` also installs the Qt 6 devel packages and a compiler. |
+
+The default is the latest GitHub release binary (`omypocket-linux-x86_64` or `omypocket-linux-aarch64`), plus `omypocket.desktop` and `omypocket.svg` under the prefix (`/usr/local` unless you pass `--prefix`). On Arch and Omarchy, `--from-source` installs the package with `makepkg`, which puts the same files under `/usr`.
+
+From a checkout:
+
+```
+./install.sh --dry-run
+./install.sh
+./install.sh --from-source
+```
+
+One line, from the master branch:
+
+```
+curl -fsSL https://raw.githubusercontent.com/nonamebard/OmyPocket/master/install.sh | bash
+```
+
+`--dry-run` prints the packages and files it would install and does not change the system. Pass flags after `--` when the script is piped:
+
+```
+curl -fsSL https://raw.githubusercontent.com/nonamebard/OmyPocket/master/install.sh | bash -s -- --dry-run
+```
+
+The published binary is linked against Qt 6 on Arch. If it does not start on Debian or Fedora, install from source with `--from-source`.
+
+### Arch package
+
+`makepkg -si` installs the `depends` below before packaging. Optional tools are `optdepends` and are not pulled in by pacman; `./install.sh` installs those too.
+
+| | Packages |
+| --- | --- |
+| depends | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit` |
+| makedepends | `gcc`, `make`, `qt6-base`, `qt6-declarative`, `qt6-svg` (`qmake6` comes from `qt6-base`) |
+| optdepends | `iproute2` (live address without NetworkManager), `iputils` (ping), `foot` (SSH session on Hyprland) |
+
+`iproute2` and `iputils` are already part of an Arch base system. `foot` is how Omarchy opens the session when Hyprland is running; anywhere else OmyPocket uses `xdg-terminal-exec`.
 
 ```
 ./bin/build
@@ -70,6 +120,6 @@ omypocket skill [install]
 ./bin/install
 ```
 
-`bin/install` packages OmyPocket with `makepkg` and installs it, so it shows up in the app launcher.
+`bin/install` builds, then runs `makepkg -fsi` from `pkgbuild/` so OmyPocket shows up in the app launcher.
 
 GitHub Actions runs `./bin/build` and `./bin/test` on every push and pull request, headless (`QT_QPA_PLATFORM=offscreen`), on Arch Linux with current Qt 6.

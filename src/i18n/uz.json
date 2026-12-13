@@ -71,7 +71,7 @@
   "Apply": "Qo‘llash",
   "Other machine": "Boshqa mashina",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager manzilni saqlaydi. Aks holda Pocket joriy manzilni o‘zgartiradi va administrator so‘raydi.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager manzilni saqlaydi. Aks holda OmyPocket joriy manzilni o‘zgartiradi va administrator so‘raydi.",
   "Set the address, mask, and gateway.": "Manzil, niqob va shlyuzni kiriting.",
   "The address is not a valid IP.": "Manzil yaroqli IP emas.",
   "The mask is not a valid subnet mask.": "Niqob yaroqli quyi tarmoq niqobi emas.",

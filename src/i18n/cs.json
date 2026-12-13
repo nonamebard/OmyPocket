@@ -71,7 +71,7 @@
   "Apply": "Použít",
   "Other machine": "Jiný počítač",
   "Ping": "Ping",
-  "NetworkManager saves the address. Without it, Pocket changes the live address and asks for an administrator.": "NetworkManager adresu uloží. Jinak Pocket změní aktuální adresu a vyžádá správce.",
+  "NetworkManager saves the address. Without it, OmyPocket changes the live address and asks for an administrator.": "NetworkManager adresu uloží. Jinak OmyPocket změní aktuální adresu a vyžádá správce.",
   "Set the address, mask, and gateway.": "Zadejte adresu, masku a bránu.",
   "The address is not a valid IP.": "Adresa není platná IP.",
   "The mask is not a valid subnet mask.": "Maska není platná maska podsítě.",
