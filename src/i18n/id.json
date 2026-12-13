@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "Membalas dalam %1 ms.",
   "%n phones on USB": {
     "other": "%n ponsel di USB"
-  }
+  },
+  "Dark": "Gelap",
+  "Light": "Terang"
 }

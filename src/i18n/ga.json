@@ -98,5 +98,7 @@
     "few": "%n fhón ar USB",
     "many": "%n bhfón ar USB",
     "other": "%n fón ar USB"
-  }
+  },
+  "Dark": "Dorcha",
+  "Light": "Geal"
 }

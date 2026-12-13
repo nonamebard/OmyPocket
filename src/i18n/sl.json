@@ -97,5 +97,7 @@
     "two": "%n telefona na USB",
     "few": "%n telefoni na USB",
     "other": "%n telefonov na USB"
-  }
+  },
+  "Dark": "Temno",
+  "Light": "Svetlo"
 }

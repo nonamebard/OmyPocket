@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "USB da %n telefon",
     "other": "USB da %n telefon"
-  }
+  },
+  "Dark": "Qorongʻi",
+  "Light": "Yorugʻ"
 }

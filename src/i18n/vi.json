@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "Trả lời sau %1 ms.",
   "%n phones on USB": {
     "other": "%n điện thoại trên USB"
-  }
+  },
+  "Dark": "Tối",
+  "Light": "Sáng"
 }

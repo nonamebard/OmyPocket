@@ -96,5 +96,7 @@
     "zero": "%n tālruņu pie USB",
     "one": "%n tālrunis pie USB",
     "other": "%n tālruņi pie USB"
-  }
+  },
+  "Dark": "Tumšs",
+  "Light": "Gaišs"
 }

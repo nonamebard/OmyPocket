@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n फ़ोन USB पर",
     "other": "%n फ़ोन USB पर"
-  }
+  },
+  "Dark": "गहरा",
+  "Light": "हल्का"
 }

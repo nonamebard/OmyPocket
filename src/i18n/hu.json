@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n telefon az USB-n",
     "other": "%n telefon az USB-n"
-  }
+  },
+  "Dark": "Sötét",
+  "Light": "Világos"
 }

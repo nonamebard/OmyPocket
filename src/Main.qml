@@ -9,14 +9,17 @@ ApplicationWindow {
     height: 720
     minimumWidth: 680
     minimumHeight: 600
+    // Task switchers still read this. The bar itself is drawn below so the type can breathe.
+    title: "OmyPocket built for Omarchians with Care"
+    flags: Qt.Window | Qt.FramelessWindowHint
     visible: true
-    title: "OmyPocket"
-    color: "#ffffff"
+    property bool dark: appearance.dark
+    color: page
 
-    Material.theme: Material.Light
-    Material.accent: "#141414"
-    Material.foreground: "#141414"
-    Material.background: "#ffffff"
+    Material.theme: dark ? Material.Dark : Material.Light
+    Material.accent: ink
+    Material.foreground: ink
+    Material.background: page
 
     FontLoader { id: outfit; source: "qrc:/fonts/Outfit-Regular.ttf" }
     FontLoader { id: outfitSemi; source: "qrc:/fonts/Outfit-SemiBold.ttf" }
@@ -28,18 +31,26 @@ ApplicationWindow {
     property int tab: 0
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
         || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
-    readonly property color ink: "#141414"
-    readonly property color muted: "#6e6e6e"
-    readonly property color card: "#ffffff"
-    readonly property color line: "#141414"
-    readonly property color bad: "#141414"
+    readonly property color page: dark ? "#111111" : "#FFFFFF"
+    readonly property color ink: dark ? "#EDEDED" : "#141414"
+    readonly property color muted: dark ? "#9A9A9A" : "#6E6E6E"
+    readonly property color card: dark ? "#161616" : "#FFFFFF"
+    readonly property color field: dark ? "#1A1A1A" : "#FFFFFF"
+    readonly property color line: dark ? "#333333" : "#E2E2E2"
+    readonly property color stroke: dark ? "#444444" : "#C8C8C8"
+    readonly property color bar: dark ? "#161616" : "#FFFFFF"
+    readonly property color hover: dark ? "#2A2A2A" : "#F0F0F0"
+    readonly property color scrim: dark ? "#E6111111" : "#D9FFFFFF"
+    readonly property color bad: ink
+    readonly property string meteor: dark ? "qrc:/meteor-light.png" : "qrc:/meteor-dark.png"
 
     function kindName(kind) {
         return kind === "wireless" ? qsTr("Wireless") : qsTr("Wired")
     }
 
     onTabChanged: {
-        forceActiveFocus()
+        // ApplicationWindow is not an Item, so focus lives on its content item.
+        contentItem.forceActiveFocus()
         if (tab === 1)
             link.refresh()
     }
@@ -62,6 +73,95 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canUndo; onActivated: backend.undo() }
     Shortcut { sequences: [StandardKey.Redo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canRedo; onActivated: backend.redo() }
 
+    component TitleButton: Rectangle {
+        id: cap
+        property string glyph
+        signal activated()
+        implicitWidth: 34
+        implicitHeight: 26
+        radius: 4
+        color: hot.containsMouse ? win.hover : "transparent"
+        Label {
+            anchors.centerIn: parent
+            text: cap.glyph
+            color: win.ink
+            font.family: "sans-serif"
+            font.pixelSize: 15
+            font.weight: Font.Normal
+        }
+        MouseArea {
+            id: hot
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: cap.activated()
+        }
+    }
+
+    header: Rectangle {
+        id: titleBar
+        color: win.bar
+        implicitHeight: 44
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: win.line
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            onPressed: win.startSystemMove()
+            onDoubleClicked: win.visibility = win.visibility === Window.Maximized ? Window.Windowed : Window.Maximized
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 12
+
+            Image {
+                source: win.meteor
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                Layout.alignment: Qt.AlignVCenter
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+            }
+            Label {
+                text: "OmyPocket built for Omarchians with Care"
+                color: win.ink
+                font.family: outfit.name
+                font.weight: Font.Normal
+                font.pixelSize: 15
+                font.letterSpacing: 4.2
+                font.wordSpacing: 6
+                font.hintingPreference: Font.PreferNoHinting
+                renderType: Text.QtRendering
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
+                elide: Text.ElideNone
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+            }
+            RowLayout {
+                spacing: 2
+                Layout.alignment: Qt.AlignVCenter
+                TitleButton { glyph: "–"; onActivated: win.showMinimized() }
+                TitleButton {
+                    glyph: win.visibility === Window.Maximized ? "❐" : "□"
+                    onActivated: win.visibility = win.visibility === Window.Maximized ? Window.Windowed : Window.Maximized
+                }
+                TitleButton { glyph: "×"; onActivated: Qt.quit() }
+            }
+        }
+    }
+
     component RouteCard: Rectangle {
         property string title
         property string primary
@@ -76,7 +176,7 @@ ApplicationWindow {
         radius: theme.radius
         color: win.card
         border.width: selected ? 2 : 1
-        border.color: win.line
+        border.color: selected ? win.ink : win.line
 
         ColumnLayout {
             id: body
@@ -124,6 +224,62 @@ ApplicationWindow {
         }
     }
 
+    component ThemeToggle: Rectangle {
+        implicitWidth: choices.implicitWidth + 6
+        implicitHeight: 30
+        radius: 15
+        color: win.page
+        border.width: 1
+        border.color: win.stroke
+
+        Row {
+            id: choices
+            anchors.centerIn: parent
+            spacing: 0
+
+            Rectangle {
+                width: Math.max(darkText.implicitWidth, lightText.implicitWidth) + 20
+                height: 24
+                radius: 12
+                color: win.dark ? win.ink : "transparent"
+                Label {
+                    id: darkText
+                    anchors.centerIn: parent
+                    text: qsTr("Dark")
+                    color: win.dark ? win.page : win.muted
+                    font.family: outfit.name
+                    font.pixelSize: 12
+                    font.weight: Font.Normal
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: appearance.dark = true
+                }
+            }
+            Rectangle {
+                width: Math.max(darkText.implicitWidth, lightText.implicitWidth) + 20
+                height: 24
+                radius: 12
+                color: win.dark ? "transparent" : win.ink
+                Label {
+                    id: lightText
+                    anchors.centerIn: parent
+                    text: qsTr("Light")
+                    color: win.dark ? win.muted : win.page
+                    font.family: outfit.name
+                    font.pixelSize: 12
+                    font.weight: Font.Normal
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: appearance.dark = false
+                }
+            }
+        }
+    }
+
     component TabTitle: Item {
         property string title
         property bool selected
@@ -159,9 +315,9 @@ ApplicationWindow {
         spacing: 6
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#ffffff"
+            color: win.field
             border.width: 1
-            border.color: win.ink
+            border.color: win.stroke
             implicitWidth: keyText.implicitWidth + 12
             implicitHeight: keyText.implicitHeight + 6
             Label {
@@ -180,6 +336,48 @@ ApplicationWindow {
         }
     }
 
+    // Label sits beside the box so Material's floating placeholder cannot be sliced by the border.
+    component FieldLabel: Label {
+        color: win.muted
+        font.family: outfit.name
+        font.pixelSize: 14
+        Layout.alignment: Qt.AlignVCenter
+        horizontalAlignment: Qt.application.layoutDirection === Qt.RightToLeft ? Text.AlignLeft : Text.AlignRight
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideNone
+        wrapMode: Text.NoWrap
+    }
+
+    component InkField: TextField {
+        id: box
+        placeholderText: ""
+        color: win.ink
+        selectionColor: win.ink
+        selectedTextColor: win.color
+        font.family: outfit.name
+        font.pixelSize: 15
+        hoverEnabled: true
+        selectByMouse: true
+        leftPadding: 12
+        rightPadding: 12
+        topPadding: 8
+        bottomPadding: 8
+        topInset: 0
+        bottomInset: 0
+        leftInset: 0
+        rightInset: 0
+        implicitHeight: 40
+        verticalAlignment: TextInput.AlignVCenter
+        background: Rectangle {
+            implicitWidth: 120
+            implicitHeight: 40
+            color: win.field
+            radius: Math.min(6, theme.radius)
+            border.width: 1
+            border.color: box.activeFocus ? win.ink : win.stroke
+        }
+    }
+
     Item {
         anchors.fill: parent
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -190,18 +388,25 @@ ApplicationWindow {
             anchors.margins: 16
             spacing: 8
 
-            Row {
-                spacing: 22
-                TabTitle {
-                    title: qsTr("ADB")
-                    selected: win.tab === 0
-                    onChosen: win.tab = 0
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Row {
+                    spacing: 22
+                    Layout.alignment: Qt.AlignVCenter
+                    TabTitle {
+                        title: qsTr("ADB")
+                        selected: win.tab === 0
+                        onChosen: win.tab = 0
+                    }
+                    TabTitle {
+                        title: qsTr("WiReD")
+                        selected: win.tab === 1
+                        onChosen: win.tab = 1
+                    }
                 }
-                TabTitle {
-                    title: qsTr("WiReD")
-                    selected: win.tab === 1
-                    onChosen: win.tab = 1
-                }
+                Item { Layout.fillWidth: true; Layout.minimumWidth: 12 }
+                ThemeToggle { Layout.alignment: Qt.AlignVCenter }
             }
 
             StackLayout {
@@ -217,7 +422,15 @@ ApplicationWindow {
                     contentHeight: column.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
 
             ColumnLayout {
                 id: column
@@ -226,13 +439,29 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumHeight: 72
                     spacing: 14
-                    Image {
-                        source: "qrc:/omypocket.svg"
+                    Item {
+                        implicitWidth: 52
+                        implicitHeight: 52
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
+                        Layout.minimumWidth: 52
+                        Layout.minimumHeight: 52
+                        Layout.maximumWidth: 52
+                        Layout.maximumHeight: 52
+                        Layout.alignment: Qt.AlignVCenter
+                        clip: true
+                        Image {
+                            id: hero
+                            anchors.fill: parent
+                            source: win.meteor
+                            fillMode: Image.PreserveAspectFit
+                            verticalAlignment: Image.AlignVCenter
+                            horizontalAlignment: Image.AlignHCenter
+                            smooth: true
+                            mipmap: true
+                        }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -284,7 +513,7 @@ ApplicationWindow {
                     radius: theme.radius
                     color: win.card
                     border.width: backend.route === "none" ? 1 : 2
-                    border.color: win.line
+                    border.color: backend.route === "none" ? win.line : win.ink
 
                     RowLayout {
                         id: connectRow
@@ -294,9 +523,9 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: Math.min(4, theme.radius)
-                            color: "#ffffff"
+                            color: win.field
                             border.width: 1
-                            border.color: win.ink
+                            border.color: win.stroke
                             implicitWidth: spaceText.implicitWidth + 20
                             implicitHeight: spaceText.implicitHeight + 12
                             Label {
@@ -344,6 +573,8 @@ ApplicationWindow {
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
                     color: win.ink
+                    selectionColor: win.ink
+                    selectedTextColor: win.color
                     font.family: "monospace"
                     font.pixelSize: 13
                     Layout.fillWidth: true
@@ -352,96 +583,59 @@ ApplicationWindow {
                     Layout.maximumWidth: column.width
                 }
 
-                ColumnLayout {
+                GridLayout {
+                    columns: 4
+                    columnSpacing: 12
+                    rowSpacing: 10
                     Layout.fillWidth: true
-                    spacing: 8
+                    Layout.maximumWidth: column.width
 
-                    RowLayout {
+                    FieldLabel { text: qsTr("User") }
+                    InkField {
+                        id: userField
                         Layout.fillWidth: true
-                        spacing: 12
-                        TextField {
-                            id: userField
-                            placeholderText: qsTr("User")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !userField.activeFocus
-                                value: backend.user
-                            }
-                            onTextEdited: backend.user = text
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !userField.activeFocus
+                            value: backend.user
                         }
-                        TextField {
-                            id: hostField
-                            placeholderText: qsTr("Host")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !hostField.activeFocus
-                                value: backend.host
-                            }
-                            onTextEdited: backend.host = text
-                        }
+                        onTextEdited: backend.user = text
                     }
-                    RowLayout {
+                    FieldLabel { text: qsTr("Host") }
+                    InkField {
+                        id: hostField
                         Layout.fillWidth: true
-                        spacing: 12
-                        TextField {
-                            id: portField
-                            placeholderText: qsTr("Port")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.preferredWidth: 168
-                            Layout.maximumWidth: 200
-                            selectByMouse: true
-                            inputMethodHints: Qt.ImhDigitsOnly
-                            validator: IntValidator { bottom: 1; top: 65535 }
-                            Binding on text {
-                                when: !portField.activeFocus
-                                value: backend.portText
-                            }
-                            onTextEdited: backend.setPortText(text)
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !hostField.activeFocus
+                            value: backend.host
                         }
-                        TextField {
-                            id: keyField
-                            placeholderText: qsTr("Key")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !keyField.activeFocus
-                                value: backend.identity
-                            }
-                            onTextEdited: backend.identity = text
+                        onTextEdited: backend.host = text
+                    }
+
+                    FieldLabel { text: qsTr("Port") }
+                    InkField {
+                        id: portField
+                        Layout.fillWidth: true
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: 1; top: 65535 }
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !portField.activeFocus
+                            value: backend.portText
                         }
+                        onTextEdited: backend.setPortText(text)
+                    }
+                    FieldLabel { text: qsTr("Key") }
+                    InkField {
+                        id: keyField
+                        Layout.fillWidth: true
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !keyField.activeFocus
+                            value: backend.identity
+                        }
+                        onTextEdited: backend.identity = text
                     }
                 }
 
@@ -495,12 +689,21 @@ ApplicationWindow {
                     contentHeight: localColumn.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
 
                     ColumnLayout {
                         id: localColumn
                         width: localScroller.width
                         spacing: 8
+                        readonly property int formLabel: Math.max(ipLabel.implicitWidth, maskLabel.implicitWidth, machineLabel.implicitWidth)
 
                         Label {
                             text: qsTr("WiReD")
@@ -613,46 +816,59 @@ ApplicationWindow {
                             }
                         }
 
-                        TextField {
-                            id: ipField
-                            placeholderText: qsTr("IP address")
-                            Material.roundedScale: theme.radius
+                        GridLayout {
+                            columns: 4
+                            columnSpacing: 12
+                            rowSpacing: 10
                             Layout.fillWidth: true
-                            selectByMouse: true
-                            inputMethodHints: Qt.ImhPreferNumbers
-                            validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
-                            Binding on text {
-                                when: !ipField.activeFocus
-                                value: link.address
+                            Layout.maximumWidth: localColumn.width
+
+                            FieldLabel {
+                                id: ipLabel
+                                text: qsTr("IP address")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
                             }
-                            onTextEdited: link.address = text
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 12
-                            TextField {
-                                id: maskField
-                                placeholderText: qsTr("Subnet mask")
-                                Material.roundedScale: theme.radius
+                            InkField {
+                                id: ipField
+                                Layout.columnSpan: 3
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !ipField.activeFocus
+                                    value: link.address
+                                }
+                                onTextEdited: link.address = text
+                            }
+
+                            FieldLabel {
+                                id: maskLabel
+                                text: qsTr("Subnet mask")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
+                            }
+                            InkField {
+                                id: maskField
+                                Layout.fillWidth: true
+                                inputMethodHints: Qt.ImhPreferNumbers
+                                validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !maskField.activeFocus
                                     value: link.mask
                                 }
                                 onTextEdited: link.mask = text
                             }
-                            TextField {
+                            FieldLabel { text: qsTr("Gateway") }
+                            InkField {
                                 id: gatewayField
-                                placeholderText: qsTr("Gateway")
-                                Material.roundedScale: theme.radius
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !gatewayField.activeFocus
                                     value: link.gateway
                                 }
@@ -662,9 +878,9 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: theme.radius
-                            color: "transparent"
+                            color: win.card
                             border.width: 1
-                            border.color: win.ink
+                            border.color: win.stroke
                             opacity: link.applying || link.index < 0 ? 0.45 : 1
                             implicitWidth: applyText.implicitWidth + 28
                             implicitHeight: applyText.implicitHeight + 14
@@ -697,15 +913,19 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 12
-                            TextField {
+                            FieldLabel {
+                                id: machineLabel
+                                text: qsTr("Other machine")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
+                            }
+                            InkField {
                                 id: pingField
-                                placeholderText: qsTr("Other machine")
-                                Material.roundedScale: theme.radius
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !pingField.activeFocus
                                     value: link.pingAddress
                                 }
@@ -715,7 +935,7 @@ ApplicationWindow {
                                 radius: theme.radius
                                 color: win.card
                                 border.width: 1
-                                border.color: win.ink
+                                border.color: win.stroke
                                 opacity: link.pinging ? 0.45 : 1
                                 implicitWidth: pingText.implicitWidth + 28
                                 implicitHeight: pingText.implicitHeight + 14
@@ -762,7 +982,55 @@ ApplicationWindow {
         HelpOverlay {
             anchors.fill: parent
             open: win.helpVisible
+            ink: win.ink
+            card: win.card
+            field: win.field
+            line: win.line
+            stroke: win.stroke
+            scrim: win.scrim
             onClose: win.helpVisible = false
         }
+    }
+
+    // Thin edges keep a frameless window resizable. They sit above the page and do not take clicks from the title text.
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        width: 5
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        cursorShape: Qt.SizeHorCursor
+        onPressed: win.startSystemResize(Qt.LeftEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        width: 5
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        cursorShape: Qt.SizeHorCursor
+        onPressed: win.startSystemResize(Qt.RightEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        height: 5
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        cursorShape: Qt.SizeVerCursor
+        onPressed: win.startSystemResize(Qt.TopEdge)
+    }
+    MouseArea {
+        z: 40
+        parent: win.contentItem
+        height: 5
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        cursorShape: Qt.SizeVerCursor
+        onPressed: win.startSystemResize(Qt.BottomEdge)
     }
 }

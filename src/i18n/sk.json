@@ -96,5 +96,7 @@
     "one": "%n telefón na USB",
     "few": "%n telefóny na USB",
     "other": "%n telefónov na USB"
-  }
+  },
+  "Dark": "Tmavý",
+  "Light": "Svetlý"
 }

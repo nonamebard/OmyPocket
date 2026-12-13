@@ -94,5 +94,7 @@
   "Replied in %1 ms.": "%1 ms で応答しました。",
   "%n phones on USB": {
     "other": "USB に %n 台"
-  }
+  },
+  "Dark": "ダーク",
+  "Light": "ライト"
 }

@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n sími á USB",
     "other": "%n símar á USB"
-  }
+  },
+  "Dark": "Dökkt",
+  "Light": "Ljóst"
 }

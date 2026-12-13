@@ -95,5 +95,7 @@
   "%n phones on USB": {
     "one": "%n telefon USB'de",
     "other": "%n telefon USB'de"
-  }
+  },
+  "Dark": "Koyu",
+  "Light": "Açık"
 }
