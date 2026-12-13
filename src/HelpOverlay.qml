@@ -11,7 +11,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#ccffffff"
+        color: "#e6111111"
         MouseArea {
             anchors.fill: parent
             onClicked: root.close()
@@ -24,8 +24,8 @@ Item {
         width: Math.min(560, parent.width - 48)
         height: Math.min(sheet.implicitHeight + 36, parent.height - 48)
         radius: theme.radius
-        color: "#ffffff"
-        border.color: "#141414"
+        color: "#161616"
+        border.color: "#333333"
         border.width: 1
 
         Flickable {
@@ -43,7 +43,7 @@ Item {
 
                 Label {
                     text: qsTr("Shortcuts")
-                    color: "#141414"
+                    color: "#EDEDED"
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
                 }
@@ -71,22 +71,22 @@ Item {
 
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#ffffff"
+            color: "#1A1A1A"
             border.width: 1
-            border.color: "#141414"
+            border.color: "#444444"
             Layout.preferredWidth: keyText.implicitWidth + 16
             Layout.preferredHeight: keyText.implicitHeight + 8
             Label {
                 id: keyText
                 anchors.centerIn: parent
                 text: key
-                color: "#141414"
+                color: "#EDEDED"
                 font.pixelSize: 13
             }
         }
         Label {
             text: action
-            color: "#141414"
+            color: "#EDEDED"
             font.pixelSize: 14
             wrapMode: Text.WordWrap
             Layout.fillWidth: true

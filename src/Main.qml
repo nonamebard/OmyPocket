@@ -9,14 +9,15 @@ ApplicationWindow {
     height: 720
     minimumWidth: 680
     minimumHeight: 600
+    // Hyprland draws this on one line in the title bar, right after the window icon.
+    title: "OmyPocket built for Omarchians with Care"
     visible: true
-    title: "OmyPocket"
-    color: "#ffffff"
+    color: "#111111"
 
-    Material.theme: Material.Light
-    Material.accent: "#141414"
-    Material.foreground: "#141414"
-    Material.background: "#ffffff"
+    Material.theme: Material.Dark
+    Material.accent: "#EDEDED"
+    Material.foreground: "#EDEDED"
+    Material.background: "#111111"
 
     FontLoader { id: outfit; source: "qrc:/fonts/Outfit-Regular.ttf" }
     FontLoader { id: outfitSemi; source: "qrc:/fonts/Outfit-SemiBold.ttf" }
@@ -28,18 +29,21 @@ ApplicationWindow {
     property int tab: 0
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
         || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
-    readonly property color ink: "#141414"
-    readonly property color muted: "#6e6e6e"
-    readonly property color card: "#ffffff"
-    readonly property color line: "#141414"
-    readonly property color bad: "#141414"
+    readonly property color ink: "#EDEDED"
+    readonly property color muted: "#9A9A9A"
+    readonly property color card: "#161616"
+    readonly property color field: "#1A1A1A"
+    readonly property color line: "#333333"
+    readonly property color stroke: "#444444"
+    readonly property color bad: "#EDEDED"
 
     function kindName(kind) {
         return kind === "wireless" ? qsTr("Wireless") : qsTr("Wired")
     }
 
     onTabChanged: {
-        forceActiveFocus()
+        // ApplicationWindow is not an Item, so focus lives on its content item.
+        contentItem.forceActiveFocus()
         if (tab === 1)
             link.refresh()
     }
@@ -76,7 +80,7 @@ ApplicationWindow {
         radius: theme.radius
         color: win.card
         border.width: selected ? 2 : 1
-        border.color: win.line
+        border.color: selected ? win.ink : win.line
 
         ColumnLayout {
             id: body
@@ -159,9 +163,9 @@ ApplicationWindow {
         spacing: 6
         Rectangle {
             radius: Math.min(4, theme.radius)
-            color: "#ffffff"
+            color: win.field
             border.width: 1
-            border.color: win.ink
+            border.color: win.stroke
             implicitWidth: keyText.implicitWidth + 12
             implicitHeight: keyText.implicitHeight + 6
             Label {
@@ -177,6 +181,48 @@ ApplicationWindow {
             color: win.muted
             font.pixelSize: 12
             anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    // Label sits beside the box so Material's floating placeholder cannot be sliced by the border.
+    component FieldLabel: Label {
+        color: win.muted
+        font.family: outfit.name
+        font.pixelSize: 14
+        Layout.alignment: Qt.AlignVCenter
+        horizontalAlignment: Qt.application.layoutDirection === Qt.RightToLeft ? Text.AlignLeft : Text.AlignRight
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideNone
+        wrapMode: Text.NoWrap
+    }
+
+    component InkField: TextField {
+        id: box
+        placeholderText: ""
+        color: win.ink
+        selectionColor: win.ink
+        selectedTextColor: win.color
+        font.family: outfit.name
+        font.pixelSize: 15
+        hoverEnabled: true
+        selectByMouse: true
+        leftPadding: 12
+        rightPadding: 12
+        topPadding: 8
+        bottomPadding: 8
+        topInset: 0
+        bottomInset: 0
+        leftInset: 0
+        rightInset: 0
+        implicitHeight: 40
+        verticalAlignment: TextInput.AlignVCenter
+        background: Rectangle {
+            implicitWidth: 120
+            implicitHeight: 40
+            color: win.field
+            radius: Math.min(6, theme.radius)
+            border.width: 1
+            border.color: box.activeFocus ? win.ink : win.stroke
         }
     }
 
@@ -217,7 +263,15 @@ ApplicationWindow {
                     contentHeight: column.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
 
             ColumnLayout {
                 id: column
@@ -233,6 +287,9 @@ ApplicationWindow {
                         Layout.preferredHeight: 52
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        mipmap: true
+                        sourceSize.width: 156
+                        sourceSize.height: 156
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -284,7 +341,7 @@ ApplicationWindow {
                     radius: theme.radius
                     color: win.card
                     border.width: backend.route === "none" ? 1 : 2
-                    border.color: win.line
+                    border.color: backend.route === "none" ? win.line : win.ink
 
                     RowLayout {
                         id: connectRow
@@ -294,9 +351,9 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: Math.min(4, theme.radius)
-                            color: "#ffffff"
+                            color: win.field
                             border.width: 1
-                            border.color: win.ink
+                            border.color: win.stroke
                             implicitWidth: spaceText.implicitWidth + 20
                             implicitHeight: spaceText.implicitHeight + 12
                             Label {
@@ -344,6 +401,8 @@ ApplicationWindow {
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
                     color: win.ink
+                    selectionColor: win.ink
+                    selectedTextColor: win.color
                     font.family: "monospace"
                     font.pixelSize: 13
                     Layout.fillWidth: true
@@ -352,96 +411,59 @@ ApplicationWindow {
                     Layout.maximumWidth: column.width
                 }
 
-                ColumnLayout {
+                GridLayout {
+                    columns: 4
+                    columnSpacing: 12
+                    rowSpacing: 10
                     Layout.fillWidth: true
-                    spacing: 8
+                    Layout.maximumWidth: column.width
 
-                    RowLayout {
+                    FieldLabel { text: qsTr("User") }
+                    InkField {
+                        id: userField
                         Layout.fillWidth: true
-                        spacing: 12
-                        TextField {
-                            id: userField
-                            placeholderText: qsTr("User")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !userField.activeFocus
-                                value: backend.user
-                            }
-                            onTextEdited: backend.user = text
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !userField.activeFocus
+                            value: backend.user
                         }
-                        TextField {
-                            id: hostField
-                            placeholderText: qsTr("Host")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !hostField.activeFocus
-                                value: backend.host
-                            }
-                            onTextEdited: backend.host = text
-                        }
+                        onTextEdited: backend.user = text
                     }
-                    RowLayout {
+                    FieldLabel { text: qsTr("Host") }
+                    InkField {
+                        id: hostField
                         Layout.fillWidth: true
-                        spacing: 12
-                        TextField {
-                            id: portField
-                            placeholderText: qsTr("Port")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.preferredWidth: 168
-                            Layout.maximumWidth: 200
-                            selectByMouse: true
-                            inputMethodHints: Qt.ImhDigitsOnly
-                            validator: IntValidator { bottom: 1; top: 65535 }
-                            Binding on text {
-                                when: !portField.activeFocus
-                                value: backend.portText
-                            }
-                            onTextEdited: backend.setPortText(text)
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !hostField.activeFocus
+                            value: backend.host
                         }
-                        TextField {
-                            id: keyField
-                            placeholderText: qsTr("Key")
-                            color: win.ink
-                            placeholderTextColor: win.muted
-                            background: Rectangle {
-                                color: "transparent"
-                                border.color: win.ink
-                                border.width: 1
-                                radius: Math.min(6, theme.radius)
-                            }
-                            Layout.fillWidth: true
-                            selectByMouse: true
-                            Binding on text {
-                                when: !keyField.activeFocus
-                                value: backend.identity
-                            }
-                            onTextEdited: backend.identity = text
+                        onTextEdited: backend.host = text
+                    }
+
+                    FieldLabel { text: qsTr("Port") }
+                    InkField {
+                        id: portField
+                        Layout.fillWidth: true
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: 1; top: 65535 }
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !portField.activeFocus
+                            value: backend.portText
                         }
+                        onTextEdited: backend.setPortText(text)
+                    }
+                    FieldLabel { text: qsTr("Key") }
+                    InkField {
+                        id: keyField
+                        Layout.fillWidth: true
+                        Binding on text {
+                            restoreMode: Binding.RestoreNone
+                            when: !keyField.activeFocus
+                            value: backend.identity
+                        }
+                        onTextEdited: backend.identity = text
                     }
                 }
 
@@ -495,12 +517,21 @@ ApplicationWindow {
                     contentHeight: localColumn.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
 
                     ColumnLayout {
                         id: localColumn
                         width: localScroller.width
                         spacing: 8
+                        readonly property int formLabel: Math.max(ipLabel.implicitWidth, maskLabel.implicitWidth, machineLabel.implicitWidth)
 
                         Label {
                             text: qsTr("WiReD")
@@ -613,46 +644,59 @@ ApplicationWindow {
                             }
                         }
 
-                        TextField {
-                            id: ipField
-                            placeholderText: qsTr("IP address")
-                            Material.roundedScale: theme.radius
+                        GridLayout {
+                            columns: 4
+                            columnSpacing: 12
+                            rowSpacing: 10
                             Layout.fillWidth: true
-                            selectByMouse: true
-                            inputMethodHints: Qt.ImhPreferNumbers
-                            validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
-                            Binding on text {
-                                when: !ipField.activeFocus
-                                value: link.address
+                            Layout.maximumWidth: localColumn.width
+
+                            FieldLabel {
+                                id: ipLabel
+                                text: qsTr("IP address")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
                             }
-                            onTextEdited: link.address = text
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 12
-                            TextField {
-                                id: maskField
-                                placeholderText: qsTr("Subnet mask")
-                                Material.roundedScale: theme.radius
+                            InkField {
+                                id: ipField
+                                Layout.columnSpan: 3
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !ipField.activeFocus
+                                    value: link.address
+                                }
+                                onTextEdited: link.address = text
+                            }
+
+                            FieldLabel {
+                                id: maskLabel
+                                text: qsTr("Subnet mask")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
+                            }
+                            InkField {
+                                id: maskField
+                                Layout.fillWidth: true
+                                inputMethodHints: Qt.ImhPreferNumbers
+                                validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !maskField.activeFocus
                                     value: link.mask
                                 }
                                 onTextEdited: link.mask = text
                             }
-                            TextField {
+                            FieldLabel { text: qsTr("Gateway") }
+                            InkField {
                                 id: gatewayField
-                                placeholderText: qsTr("Gateway")
-                                Material.roundedScale: theme.radius
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !gatewayField.activeFocus
                                     value: link.gateway
                                 }
@@ -662,9 +706,9 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: theme.radius
-                            color: "transparent"
+                            color: win.card
                             border.width: 1
-                            border.color: win.ink
+                            border.color: win.stroke
                             opacity: link.applying || link.index < 0 ? 0.45 : 1
                             implicitWidth: applyText.implicitWidth + 28
                             implicitHeight: applyText.implicitHeight + 14
@@ -697,15 +741,19 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 12
-                            TextField {
+                            FieldLabel {
+                                id: machineLabel
+                                text: qsTr("Other machine")
+                                Layout.preferredWidth: localColumn.formLabel
+                                Layout.minimumWidth: localColumn.formLabel
+                            }
+                            InkField {
                                 id: pingField
-                                placeholderText: qsTr("Other machine")
-                                Material.roundedScale: theme.radius
                                 Layout.fillWidth: true
-                                selectByMouse: true
                                 inputMethodHints: Qt.ImhPreferNumbers
                                 validator: RegularExpressionValidator { regularExpression: /^(?:[0-9]{1,3}\.){0,3}[0-9]{0,3}$/ }
                                 Binding on text {
+                                    restoreMode: Binding.RestoreNone
                                     when: !pingField.activeFocus
                                     value: link.pingAddress
                                 }
@@ -715,7 +763,7 @@ ApplicationWindow {
                                 radius: theme.radius
                                 color: win.card
                                 border.width: 1
-                                border.color: win.ink
+                                border.color: win.stroke
                                 opacity: link.pinging ? 0.45 : 1
                                 implicitWidth: pingText.implicitWidth + 28
                                 implicitHeight: pingText.implicitHeight + 14
