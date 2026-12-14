@@ -12,6 +12,7 @@
 #include "backend.h"
 #include "link.h"
 #include "phone.h"
+#include "rdp.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -333,7 +334,7 @@ private slots:
     {
         const QString root = QFileInfo(__FILE__).dir().filePath(QStringLiteral("../src"));
         const QStringList sources{QStringLiteral("Main.qml"), QStringLiteral("HelpOverlay.qml"), QStringLiteral("backend.cpp"),
-                                  QStringLiteral("cli.cpp"), QStringLiteral("link.cpp"), QStringLiteral("phone.cpp")};
+                                  QStringLiteral("cli.cpp"), QStringLiteral("link.cpp"), QStringLiteral("phone.cpp"), QStringLiteral("rdp.cpp")};
         const QRegularExpression call(
             QStringLiteral("(?:qsTr|trText|\\btext|\\btr)\\(\\s*\"((?:\\\\.|[^\"])*)\""));
         QSet<QString> keys;
@@ -380,6 +381,98 @@ private slots:
                 }
             }
         }
+    }
+
+    void rdpValidatesServerAndGeometry()
+    {
+        QVERIFY(validRdpServer(QStringLiteral("host")));
+        QVERIFY(validRdpServer(QStringLiteral("host:3389")));
+        QVERIFY(validRdpServer(QStringLiteral("192.0.2.10")));
+        QVERIFY(validRdpServer(QStringLiteral("[2001:db8::1]:3389")));
+        QVERIFY(!validRdpServer(QStringLiteral("bad host")));
+        QVERIFY(!validRdpServer(QStringLiteral("host; rm -rf /")));
+        QVERIFY(!validRdpServer(QString()));
+        QVERIFY(validRdpGeometry(QStringLiteral("1920x1080")));
+        QVERIFY(validRdpGeometry(QStringLiteral("1280X720")));
+        QVERIFY(!validRdpGeometry(QStringLiteral("wide")));
+        QVERIFY(validRdpGeometry(QString())); // empty leaves rdesktop's default
+    }
+
+    void rdpBuildsArguments()
+    {
+        RdpConnection connection;
+        connection.server = QStringLiteral("win:3390");
+        connection.username = QStringLiteral("admin");
+        connection.domain = QStringLiteral("CORP");
+        connection.password = QStringLiteral("s3cret");
+        connection.geometry = QStringLiteral("1280x720");
+        connection.keyboard = QStringLiteral("en-us");
+        QCOMPARE(rdpArguments(connection),
+                 QStringList({"-u", "admin", "-d", "CORP", "-p", "s3cret", "-g", "1280x720", "-k", "en-us", "win:3390"}));
+
+        connection.password.clear();
+        connection.fullscreen = true;
+        const QStringList full = rdpArguments(connection);
+        QVERIFY(full.contains(QStringLiteral("-p")) && full.contains(QStringLiteral("-")));
+        QVERIFY(full.contains(QStringLiteral("-f")));
+        QVERIFY(!full.contains(QStringLiteral("-g"))); // fullscreen overrides geometry
+    }
+
+    void rdpSaveRoundTrips()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("rdp.json");
+        RdpConnection one;
+        one.name = QStringLiteral("Work");
+        one.server = QStringLiteral("win:3389");
+        one.username = QStringLiteral("admin");
+        one.password = QStringLiteral("pw");
+        one.geometry = QStringLiteral("1920x1080");
+        QString error;
+        QVERIFY2(saveConnections(path, {one}, &error), qPrintable(error));
+        const QVector<RdpConnection> loaded = loadConnections(path);
+        QCOMPARE(loaded.size(), 1);
+        QCOMPARE(loaded.first(), one);
+        QVERIFY(!(QFileInfo(path).permissions() & QFileDevice::ReadGroup));
+    }
+
+    void rdpSaveSkipsEntriesWithoutAServer()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("rdp.json");
+        RdpConnection blank;
+        RdpConnection good;
+        good.server = QStringLiteral("host");
+        QString error;
+        QVERIFY(saveConnections(path, {blank, good}, &error));
+        QCOMPARE(loadConnections(path).size(), 1);
+    }
+
+    void rdpConnectsAndSaves()
+    {
+        QTemporaryDir dir;
+        RdpConnection launched;
+        RdpTools tools;
+        tools.rdesktop = QStringLiteral("/usr/bin/rdesktop");
+        tools.launch = [&](const RdpConnection &connection, QString *) {
+            launched = connection;
+            return true;
+        };
+        Rdp rdp(dir.filePath("rdp.json"), tools, false);
+        rdp.setServer(QStringLiteral("win:3389"));
+        rdp.setUsername(QStringLiteral("admin"));
+        rdp.setPassword(QStringLiteral("pw"));
+        rdp.save();
+        QCOMPARE(rdp.connections().size(), 1);
+        rdp.connectNow();
+        QCOMPARE(launched.server, QStringLiteral("win:3389"));
+        QCOMPARE(rdp.notice(), QString("Opening rdesktop."));
+
+        launched = RdpConnection{};
+        rdp.newConnection();
+        rdp.connectNow();
+        QCOMPARE(rdp.error(), QString("Set the server address."));
+        QVERIFY(launched.server.isEmpty());
     }
 
     void defaultGatewayUsesLittleEndianAndTheLowestMetric()

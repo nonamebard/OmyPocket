@@ -170,6 +170,7 @@ collect_packages() {
       add_pkg android-tools
       add_pkg networkmanager
       add_pkg polkit
+      add_pkg rdesktop
       add_pkg iproute2
       add_pkg iputils
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
@@ -202,6 +203,7 @@ collect_packages() {
       add_pkg iproute2
       add_pkg iputils-ping
       add_pkg xdg-terminal-exec
+      add_pkg rdesktop
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
         add_pkg build-essential
         add_pkg qt6-base-dev
@@ -223,6 +225,7 @@ collect_packages() {
       add_pkg iproute
       add_pkg iputils
       add_pkg xdg-terminal-exec
+      add_pkg rdesktop
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
         add_pkg gcc
         add_pkg gcc-c++

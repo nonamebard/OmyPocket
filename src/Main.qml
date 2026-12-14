@@ -31,6 +31,7 @@ ApplicationWindow {
     property int tab: 0
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
         || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
+        || (tab === 2 && (rdpNameField.activeFocus || rdpServerField.activeFocus || rdpUserField.activeFocus || rdpDomainField.activeFocus || rdpPasswordField.activeFocus || rdpGeometryField.activeFocus || rdpKeyboardField.activeFocus))
     readonly property color page: dark ? "#111111" : "#FFFFFF"
     readonly property color ink: dark ? "#EDEDED" : "#141414"
     readonly property color muted: dark ? "#9A9A9A" : "#6E6E6E"
@@ -53,6 +54,8 @@ ApplicationWindow {
         contentItem.forceActiveFocus()
         if (tab === 1)
             link.refresh()
+        else if (tab === 2)
+            rdp.refresh()
     }
 
     function markFor(state) {
@@ -64,10 +67,11 @@ ApplicationWindow {
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: Qt.quit() }
     Shortcut { sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: helpVisible; onActivated: win.helpVisible = false }
-    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectAuto() }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: (tab === 0 || tab === 2) && !editing && !helpVisible; onActivated: tab === 0 ? backend.connectAuto() : rdp.connectNow() }
     Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectUsb() }
     Shortcut { sequence: "W"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectWifi() }
-    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: tab === 0 ? backend.refresh() : link.refresh() }
+    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: tab === 0 ? backend.refresh() : (tab === 1 ? link.refresh() : rdp.refresh()) }
+    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: tab === 2 && !editing && !helpVisible; onActivated: rdp.save() }
     Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.copyCommand() }
     Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !helpVisible; onActivated: userField.forceActiveFocus() }
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canUndo; onActivated: backend.undo() }
@@ -403,6 +407,11 @@ ApplicationWindow {
                         title: qsTr("WiReD")
                         selected: win.tab === 1
                         onChosen: win.tab = 1
+                    }
+                    TabTitle {
+                        title: qsTr("Mstsc")
+                        selected: win.tab === 2
+                        onChosen: win.tab = 2
                     }
                 }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 12 }
@@ -973,6 +982,431 @@ ApplicationWindow {
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
+                        }
+                    }
+                }
+
+                Flickable {
+                    id: rdpScroller
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: rdpColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
+
+                    ColumnLayout {
+                        id: rdpColumn
+                        width: rdpScroller.width
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumHeight: 72
+                            spacing: 14
+                            Item {
+                                implicitWidth: 52
+                                implicitHeight: 52
+                                Layout.preferredWidth: 52
+                                Layout.preferredHeight: 52
+                                Layout.minimumWidth: 52
+                                Layout.minimumHeight: 52
+                                Layout.maximumWidth: 52
+                                Layout.maximumHeight: 52
+                                Layout.alignment: Qt.AlignVCenter
+                                clip: true
+                                Image {
+                                    anchors.fill: parent
+                                    source: win.meteor
+                                    fillMode: Image.PreserveAspectFit
+                                    verticalAlignment: Image.AlignVCenter
+                                    horizontalAlignment: Image.AlignHCenter
+                                    smooth: true
+                                    mipmap: true
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Label {
+                                    text: qsTr("Mstsc")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 28
+                                }
+                                Label {
+                                    text: qsTr("Remote desktop over RDP")
+                                    color: win.muted
+                                    font.family: outfit.name
+                                    font.pixelSize: 12
+                                    font.capitalization: Font.AllUppercase
+                                    font.letterSpacing: 1.8
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: rdp.state !== "ready"
+                            Layout.fillWidth: true
+                            radius: theme.radius
+                            color: win.card
+                            border.width: 1
+                            border.color: win.line
+                            implicitHeight: depRow.implicitHeight + 24
+
+                            RowLayout {
+                                id: depRow
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 12
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Label {
+                                        text: rdp.state === "missing"
+                                            ? qsTr("rdesktop is not installed")
+                                            : (rdp.installing ? qsTr("Installing rdesktop…") : qsTr("Checking rdesktop…"))
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 15
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                Rectangle {
+                                    visible: rdp.state === "missing" && !rdp.installing
+                                    radius: theme.radius
+                                    color: win.card
+                                    border.width: 1
+                                    border.color: win.stroke
+                                    implicitWidth: installText.implicitWidth + 28
+                                    implicitHeight: installText.implicitHeight + 14
+                                    Label {
+                                        id: installText
+                                        anchors.centerIn: parent
+                                        text: qsTr("Install")
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 14
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: rdp.install()
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: qsTr("Saved connections")
+                                color: win.muted
+                                font.pixelSize: 13
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: qsTr("New")
+                                color: win.ink
+                                font.pixelSize: 13
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: rdp.newConnection()
+                                }
+                            }
+                        }
+
+                        Column {
+                            id: rdpList
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Repeater {
+                                model: rdp.connections
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: rdpList.width
+                                    height: rdpBody.implicitHeight + 28
+                                    radius: theme.radius
+                                    color: win.card
+                                    border.width: rdp.index === index ? 2 : 1
+                                    border.color: rdp.index === index ? win.ink : win.line
+
+                                    RowLayout {
+                                        id: rdpBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 14
+                                        spacing: 8
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Label {
+                                                text: modelData.name !== "" ? modelData.name : modelData.server
+                                                color: win.ink
+                                                font.pixelSize: 16
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                            Label {
+                                                text: modelData.username !== "" ? modelData.username + "@" + modelData.server : modelData.server
+                                                color: win.muted
+                                                font.pixelSize: 13
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                        Label {
+                                            text: "✕"
+                                            color: win.muted
+                                            font.pixelSize: 14
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: rdp.remove(index)
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: rdp.select(index)
+                                    }
+                                }
+                            }
+                        }
+
+                        GridLayout {
+                            columns: 4
+                            columnSpacing: 12
+                            rowSpacing: 10
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: rdpColumn.width
+
+                            FieldLabel { text: qsTr("Name") }
+                            InkField {
+                                id: rdpNameField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpNameField.activeFocus
+                                    value: rdp.name
+                                }
+                                onTextEdited: rdp.name = text
+                            }
+                            FieldLabel { text: qsTr("Server") }
+                            InkField {
+                                id: rdpServerField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpServerField.activeFocus
+                                    value: rdp.server
+                                }
+                                onTextEdited: rdp.server = text
+                            }
+
+                            FieldLabel { text: qsTr("Username") }
+                            InkField {
+                                id: rdpUserField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpUserField.activeFocus
+                                    value: rdp.username
+                                }
+                                onTextEdited: rdp.username = text
+                            }
+                            FieldLabel { text: qsTr("Domain") }
+                            InkField {
+                                id: rdpDomainField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpDomainField.activeFocus
+                                    value: rdp.domain
+                                }
+                                onTextEdited: rdp.domain = text
+                            }
+
+                            FieldLabel { text: qsTr("Password") }
+                            InkField {
+                                id: rdpPasswordField
+                                Layout.fillWidth: true
+                                echoMode: TextInput.Password
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpPasswordField.activeFocus
+                                    value: rdp.password
+                                }
+                                onTextEdited: rdp.password = text
+                            }
+                            FieldLabel { text: qsTr("Resolution") }
+                            InkField {
+                                id: rdpGeometryField
+                                Layout.fillWidth: true
+                                placeholderText: "1920x1080"
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpGeometryField.activeFocus
+                                    value: rdp.geometry
+                                }
+                                onTextEdited: rdp.geometry = text
+                            }
+
+                            FieldLabel { text: qsTr("Keyboard layout") }
+                            InkField {
+                                id: rdpKeyboardField
+                                Layout.fillWidth: true
+                                placeholderText: "en-us"
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !rdpKeyboardField.activeFocus
+                                    value: rdp.keyboard
+                                }
+                                onTextEdited: rdp.keyboard = text
+                            }
+                            FieldLabel { text: qsTr("Full screen") }
+                            Switch {
+                                id: rdpFullscreen
+                                checked: rdp.fullscreen
+                                onToggled: rdp.fullscreen = checked
+                                Layout.alignment: Qt.AlignVCenter
+                                Material.accent: win.ink
+                            }
+                        }
+
+                        Label {
+                            text: qsTr("Leave the password empty to be asked for it.")
+                            color: win.muted
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: rdpConnectRow.implicitHeight + 24
+                            radius: theme.radius
+                            color: win.card
+                            border.width: rdp.canConnect ? 2 : 1
+                            border.color: rdp.canConnect ? win.ink : win.line
+                            opacity: rdp.installing ? 0.45 : 1
+
+                            RowLayout {
+                                id: rdpConnectRow
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 12
+
+                                Rectangle {
+                                    radius: Math.min(4, theme.radius)
+                                    color: win.field
+                                    border.width: 1
+                                    border.color: win.stroke
+                                    implicitWidth: rdpSpaceText.implicitWidth + 20
+                                    implicitHeight: rdpSpaceText.implicitHeight + 12
+                                    Label {
+                                        id: rdpSpaceText
+                                        anchors.centerIn: parent
+                                        text: "Space"
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 14
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Label {
+                                        text: qsTr("Connect")
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 18
+                                    }
+                                    Label {
+                                        text: qsTr("Space opens the remote desktop")
+                                        color: win.muted
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !rdp.installing
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: rdp.connectNow()
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Rectangle {
+                                radius: theme.radius
+                                color: win.card
+                                border.width: 1
+                                border.color: win.stroke
+                                implicitWidth: saveText.implicitWidth + 28
+                                implicitHeight: saveText.implicitHeight + 14
+                                Label {
+                                    id: saveText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Save")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 14
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: rdp.save()
+                                }
+                            }
+                            Label {
+                                text: rdp.error !== "" ? rdp.error : rdp.notice
+                                visible: text !== ""
+                                color: win.ink
+                                font.pixelSize: 14
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            KeyHint { key: "Space"; action: qsTr("Connect") }
+                            KeyHint { key: "S"; action: qsTr("Save") }
+                            KeyHint { key: "R"; action: qsTr("Check again") }
+                            KeyHint { key: "?"; action: qsTr("Show shortcuts") }
                         }
                     }
                 }
