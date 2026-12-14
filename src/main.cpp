@@ -14,6 +14,7 @@
 #include "cli.h"
 #include "link.h"
 #include "phone.h"
+#include "rdp.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -83,16 +84,19 @@ int main(int argc, char *argv[])
     Appearance appearance;
     Backend backend(phoneConfigPath());
     Link link;
+    Rdp rdp(rdpConfigPath());
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &backend, &Backend::retranslate);
     QObject::connect(&translator, &Translator::changed, &link, &Link::retranslate);
+    QObject::connect(&translator, &Translator::changed, &rdp, &Rdp::retranslate);
     engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("appearance"), &appearance);
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("link"), &link);
+    engine.rootContext()->setContextProperty(QStringLiteral("rdp"), &rdp);
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

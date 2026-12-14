@@ -1,0 +1,509 @@
+#include "rdp.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+namespace {
+QString trText(const char *source, int n = -1)
+{
+    return QCoreApplication::translate("OmyPocket", source, nullptr, n);
+}
+}
+
+QString findRdesktop()
+{
+    // Lets tests and scripts point at a stand-in without touching the system.
+    const QByteArray override = qgetenv("OMYPOCKET_RDESKTOP");
+    if (!override.isEmpty())
+        return QString::fromLocal8Bit(override);
+    return QStandardPaths::findExecutable(QStringLiteral("rdesktop"));
+}
+
+bool validRdpServer(const QString &server)
+{
+    // A bare host (name, IPv4, bracketed IPv6) optionally with :port. No
+    // whitespace, no shell metacharacters, so the value can be handed straight
+    // to rdesktop without the shell re-tokenizing it.
+    const QString value = server.trimmed();
+    if (value.isEmpty())
+        return false;
+    static const QRegularExpression shape(QStringLiteral("^[A-Za-z0-9._:\\[\\]-]+$"));
+    return shape.match(value).hasMatch();
+}
+
+bool validRdpGeometry(const QString &geometry)
+{
+    const QString value = geometry.trimmed();
+    if (value.isEmpty())
+        return true; // empty means rdesktop's default
+    static const QRegularExpression shape(QStringLiteral("^[0-9]{3,5}[xX][0-9]{3,5}$"));
+    return shape.match(value).hasMatch();
+}
+
+RdpConnection normalizeConnection(const RdpConnection &raw)
+{
+    RdpConnection connection = raw;
+    connection.name = connection.name.trimmed();
+    connection.server = connection.server.trimmed();
+    connection.username = connection.username.trimmed();
+    connection.domain = connection.domain.trimmed();
+    connection.geometry = connection.geometry.trimmed();
+    connection.keyboard = connection.keyboard.trimmed();
+    if (!validRdpGeometry(connection.geometry))
+        connection.geometry.clear();
+    return connection;
+}
+
+QStringList rdpArguments(const RdpConnection &connection)
+{
+    const RdpConnection c = normalizeConnection(connection);
+    QStringList arguments;
+    if (!c.username.isEmpty())
+        arguments << QStringLiteral("-u") << c.username;
+    if (!c.domain.isEmpty())
+        arguments << QStringLiteral("-d") << c.domain;
+    // `-p -` asks rdesktop to prompt, which needs a controlling terminal; the
+    // caller opens through one when the password is empty.
+    if (!c.password.isEmpty())
+        arguments << QStringLiteral("-p") << c.password;
+    else
+        arguments << QStringLiteral("-p") << QStringLiteral("-");
+    if (c.fullscreen)
+        arguments << QStringLiteral("-f");
+    else if (!c.geometry.isEmpty())
+        arguments << QStringLiteral("-g") << c.geometry;
+    if (!c.keyboard.isEmpty())
+        arguments << QStringLiteral("-k") << c.keyboard;
+    arguments << c.server;
+    return arguments;
+}
+
+QString rdpConfigPath()
+{
+    return QDir::homePath() + QStringLiteral("/.config/omypocket/rdp.json");
+}
+
+static QJsonObject connectionToJson(const RdpConnection &connection)
+{
+    return {{QStringLiteral("name"), connection.name},
+            {QStringLiteral("server"), connection.server},
+            {QStringLiteral("username"), connection.username},
+            {QStringLiteral("domain"), connection.domain},
+            {QStringLiteral("password"), connection.password},
+            {QStringLiteral("geometry"), connection.geometry},
+            {QStringLiteral("fullscreen"), connection.fullscreen},
+            {QStringLiteral("keyboard"), connection.keyboard}};
+}
+
+static RdpConnection connectionFromJson(const QJsonObject &object)
+{
+    RdpConnection connection;
+    connection.name = object.value(QStringLiteral("name")).toString();
+    connection.server = object.value(QStringLiteral("server")).toString();
+    connection.username = object.value(QStringLiteral("username")).toString();
+    connection.domain = object.value(QStringLiteral("domain")).toString();
+    connection.password = object.value(QStringLiteral("password")).toString();
+    connection.geometry = object.value(QStringLiteral("geometry")).toString();
+    connection.fullscreen = object.value(QStringLiteral("fullscreen")).toBool();
+    connection.keyboard = object.value(QStringLiteral("keyboard")).toString();
+    return normalizeConnection(connection);
+}
+
+bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QString *error)
+{
+    const QFileInfo info(path);
+    if (!QDir().mkpath(info.absolutePath())) {
+        if (error)
+            *error = info.absolutePath();
+        return false;
+    }
+    QJsonArray array;
+    for (const RdpConnection &connection : list) {
+        const RdpConnection clean = normalizeConnection(connection);
+        if (clean.server.isEmpty())
+            continue;
+        array.append(connectionToJson(clean));
+    }
+    // Write beside the target and rename, so a crash cannot leave a half file.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (error)
+            *error = file.errorString();
+        return false;
+    }
+    const QByteArray body = QJsonDocument(array).toJson(QJsonDocument::Indented);
+    if (file.write(body) != body.size() || !file.commit()) {
+        if (error)
+            *error = file.errorString();
+        return false;
+    }
+    // Passwords are stored in plain text, so keep the file owner-only.
+    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return true;
+}
+
+QVector<RdpConnection> loadConnections(const QString &path)
+{
+    QVector<RdpConnection> list;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return list;
+    const QJsonArray array = QJsonDocument::fromJson(file.readAll()).array();
+    for (const QJsonValue &value : array) {
+        if (!value.isObject())
+            continue;
+        const RdpConnection connection = connectionFromJson(value.toObject());
+        if (!connection.server.isEmpty())
+            list.append(connection);
+    }
+    return list;
+}
+
+bool launchRdesktop(const RdpConnection &connection, const QString &rdesktop, QString *error)
+{
+    const RdpConnection c = normalizeConnection(connection);
+    const QStringList arguments = rdpArguments(c);
+
+    // With a password rdesktop needs no terminal; open it straight away.
+    if (!c.password.isEmpty()) {
+        if (QProcess::startDetached(rdesktop, arguments))
+            return true;
+        if (error)
+            *error = rdesktop;
+        return false;
+    }
+
+    // Empty password: rdesktop prompts on the terminal. Mirror the ssh page:
+    // on Hyprland, foot has no hold argument in its desktop entry, so launch
+    // it directly to keep a refused login on screen.
+    const QString foot = QStandardPaths::findExecutable(QStringLiteral("foot"));
+    if (!qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE") && !foot.isEmpty()) {
+        QStringList args{QStringLiteral("--hold"), QStringLiteral("--title=OmyPocket"), QStringLiteral("-e"), rdesktop};
+        args += arguments;
+        if (QProcess::startDetached(foot, args))
+            return true;
+    }
+
+    const QString terminal = QStandardPaths::findExecutable(QStringLiteral("xdg-terminal-exec"));
+    if (terminal.isEmpty()) {
+        if (error)
+            *error = QStringLiteral("xdg-terminal-exec");
+        return false;
+    }
+    QStringList args{QStringLiteral("--title=OmyPocket"), QStringLiteral("--hold"), QStringLiteral("--"), rdesktop};
+    args += arguments;
+    if (!QProcess::startDetached(terminal, args)) {
+        if (error)
+            *error = terminal;
+        return false;
+    }
+    return true;
+}
+
+Rdp::Rdp(const QString &configPath, RdpTools tools, bool probe, QObject *parent)
+    : QObject(parent), m_configPath(configPath), m_tools(std::move(tools)), m_probe(probe)
+{
+    m_connections = loadConnections(configPath);
+
+    m_installTimeout.setSingleShot(true);
+    m_installTimeout.setInterval(300000); // five minutes; pacman can be slow
+    connect(&m_installTimeout, &QTimer::timeout, &m_install, &QProcess::kill);
+    connect(&m_install, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        m_installTimeout.stop();
+        m_installing = false;
+        emit busyChanged();
+        const QString state = findRdesktop().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready");
+        setState(state);
+        if (code == 0 && status == QProcess::NormalExit) {
+            m_error.clear();
+            m_notice = trText("rdesktop is installed");
+        } else {
+            const QString detail = QString::fromUtf8(m_install.readAllStandardError()).trimmed();
+            m_error = detail.isEmpty() ? trText("Could not install rdesktop.")
+                                       : trText("Could not install rdesktop: %1").arg(detail);
+            m_notice.clear();
+        }
+        emit messageChanged();
+    });
+
+    if (m_probe)
+        QTimer::singleShot(0, this, &Rdp::refresh);
+}
+
+Rdp::~Rdp()
+{
+    m_install.disconnect(this);
+    if (m_install.state() != QProcess::NotRunning) {
+        m_install.kill();
+        m_install.waitForFinished(1000);
+    }
+}
+
+QVariantList Rdp::connections() const
+{
+    QVariantList list;
+    for (const RdpConnection &connection : m_connections) {
+        QVariantMap map;
+        map.insert(QStringLiteral("name"), connection.name);
+        map.insert(QStringLiteral("server"), connection.server);
+        map.insert(QStringLiteral("username"), connection.username);
+        list.append(map);
+    }
+    return list;
+}
+
+QString Rdp::resolvedRdesktop() const
+{
+    if (!m_tools.rdesktop.isEmpty())
+        return m_tools.rdesktop;
+    return findRdesktop();
+}
+
+void Rdp::setState(const QString &state)
+{
+    if (m_state == state)
+        return;
+    m_state = state;
+    emit stateChanged();
+}
+
+void Rdp::refresh()
+{
+    setState(resolvedRdesktop().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready"));
+}
+
+void Rdp::retranslate()
+{
+    emit stateChanged();
+    emit messageChanged();
+}
+
+void Rdp::setName(const QString &name)
+{
+    if (m_draft.name == name)
+        return;
+    m_draft.name = name;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setServer(const QString &server)
+{
+    if (m_draft.server == server)
+        return;
+    m_draft.server = server;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setUsername(const QString &username)
+{
+    if (m_draft.username == username)
+        return;
+    m_draft.username = username;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setDomain(const QString &domain)
+{
+    if (m_draft.domain == domain)
+        return;
+    m_draft.domain = domain;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setPassword(const QString &password)
+{
+    if (m_draft.password == password)
+        return;
+    m_draft.password = password;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setGeometry(const QString &geometry)
+{
+    if (m_draft.geometry == geometry)
+        return;
+    m_draft.geometry = geometry;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setFullscreen(bool fullscreen)
+{
+    if (m_draft.fullscreen == fullscreen)
+        return;
+    m_draft.fullscreen = fullscreen;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::setKeyboard(const QString &keyboard)
+{
+    if (m_draft.keyboard == keyboard)
+        return;
+    m_draft.keyboard = keyboard;
+    m_error.clear();
+    m_notice.clear();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::select(int index)
+{
+    if (index < 0 || index >= m_connections.size())
+        return;
+    m_index = index;
+    m_draft = m_connections.at(index);
+    m_error.clear();
+    m_notice.clear();
+    emit selectionChanged();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::newConnection()
+{
+    m_index = -1;
+    m_draft = RdpConnection{};
+    m_error.clear();
+    m_notice.clear();
+    emit selectionChanged();
+    emit draftChanged();
+    emit messageChanged();
+}
+
+void Rdp::persist()
+{
+    QString detail;
+    if (!saveConnections(m_configPath, m_connections, &detail)) {
+        m_error = trText("Could not save the connections: %1").arg(detail);
+        emit messageChanged();
+    }
+}
+
+void Rdp::save()
+{
+    const RdpConnection clean = normalizeConnection(m_draft);
+    if (clean.server.isEmpty()) {
+        m_error = trText("Set the server address.");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+    if (m_index >= 0 && m_index < m_connections.size())
+        m_connections[m_index] = clean;
+    else {
+        m_connections.append(clean);
+        m_index = m_connections.size() - 1;
+    }
+    m_draft = clean;
+    persist();
+    emit connectionsChanged();
+    emit selectionChanged();
+}
+
+void Rdp::remove(int index)
+{
+    if (index < 0 || index >= m_connections.size())
+        return;
+    m_connections.removeAt(index);
+    if (m_index == index) {
+        m_index = -1;
+        m_draft = RdpConnection{};
+        emit selectionChanged();
+        emit draftChanged();
+    } else if (m_index > index) {
+        --m_index;
+        emit selectionChanged();
+    }
+    persist();
+    emit connectionsChanged();
+}
+
+void Rdp::connectNow()
+{
+    if (m_installing)
+        return;
+    const RdpConnection clean = normalizeConnection(m_draft);
+    if (!validRdpServer(clean.server)) {
+        m_error = clean.server.isEmpty() ? trText("Set the server address.")
+                                         : trText("The server cannot contain spaces.");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+    if (!validRdpGeometry(clean.geometry)) {
+        m_error = trText("The resolution must look like 1920x1080.");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+    const QString rdesktop = resolvedRdesktop();
+    if (rdesktop.isEmpty()) {
+        setState(QStringLiteral("missing"));
+        m_error = trText("rdesktop is not installed");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+    QString detail;
+    const bool ok = m_tools.launch ? m_tools.launch(clean, &detail)
+                                   : launchRdesktop(clean, rdesktop, &detail);
+    if (!ok) {
+        m_error = detail.isEmpty() ? trText("Could not open rdesktop.")
+                                   : trText("Could not open rdesktop: %1").arg(detail);
+        m_notice.clear();
+    } else {
+        m_error.clear();
+        m_notice = trText("Opening rdesktop.");
+    }
+    emit messageChanged();
+}
+
+void Rdp::install()
+{
+    if (m_installing)
+        return;
+    const QString pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+    if (pkexec.isEmpty()) {
+        m_error = trText("pkexec is not installed.");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+    m_installing = true;
+    m_error.clear();
+    m_notice.clear();
+    emit busyChanged();
+    emit messageChanged();
+    // One elevated pacman; the desktop asks for an administrator once.
+    m_install.start(pkexec, {QStringLiteral("--"), QStringLiteral("pacman"), QStringLiteral("-Sy"),
+                             QStringLiteral("--noconfirm"), QStringLiteral("rdesktop")});
+    m_installTimeout.start();
+}

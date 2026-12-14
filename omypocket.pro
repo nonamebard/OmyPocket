@@ -9,6 +9,7 @@ HEADERS += \
     src/cli.h \
     src/link.h \
     src/phone.h \
+    src/rdp.h \
     src/system.h \
     src/appearance.h \
     src/theme.h \
@@ -20,6 +21,7 @@ SOURCES += \
     src/cli.cpp \
     src/link.cpp \
     src/phone.cpp \
+    src/rdp.cpp \
     src/system.cpp \
     src/appearance.cpp \
     src/theme.cpp \
