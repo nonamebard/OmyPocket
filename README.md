@@ -38,9 +38,9 @@ Ping checks another machine from this computer and shows the round trip when the
 
 ## Mstsc
 
-The Mstsc tab opens a Windows remote desktop with `rdesktop`. Enter the server (a host or `host:port`), a username and domain, and a password. Leave the password empty and OmyPocket opens rdesktop in a terminal so it can ask for one. Save the connection to keep it, then press Space to connect.
+The Mstsc tab opens a Windows remote desktop with FreeRDP. Enter the server (a host or `host:port`), a username and domain, and a password. Leave the password empty and OmyPocket opens FreeRDP in a terminal so it can ask for one. Save the connection to keep it, then press Space to connect.
 
-When `rdesktop` is not installed, the tab says so and offers to install it through `pkexec`. Saved connections live in `~/.config/omypocket/rdp.json`, owner-only because it holds passwords.
+When FreeRDP is not installed, the tab says so and offers to install it through `pkexec`. Saved connections live in `~/.config/omypocket/rdp.json`, owner-only because it holds passwords.
 
 ## Keys
 
@@ -81,9 +81,9 @@ omypocket skill [install]
 
 | System | Package manager | What it installs |
 | --- | --- | --- |
-| Arch, Omarchy | `pacman` | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `rdesktop`, `iproute2`, `iputils`. `--from-source` also installs `base-devel` and builds with `makepkg -si --needed`. |
-| Debian, Ubuntu | `apt-get` | Qt 6 libraries and QML modules (including `qml6-module-qtqml-workerscript`, which the window needs and Debian splits out of Qt Quick), `openssh-client`, `adb`, `network-manager`, `pkexec`, `iproute2`, `iputils-ping`, `xdg-terminal-exec`, `rdesktop`. `--from-source` also installs `build-essential`, `qmake6`, and the Qt 6 dev packages, then runs `./bin/build`. |
-| Fedora | `dnf` | `qt6-qtbase`, `qt6-qtdeclarative`, `qt6-qtsvg`, `qt6-qtwayland`, `openssh-clients`, `android-tools`, `NetworkManager`, `polkit`, `iproute`, `iputils`, `xdg-terminal-exec`, `rdesktop`. `--from-source` also installs the Qt 6 devel packages and a compiler. |
+| Arch, Omarchy | `pacman` | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp`, `iproute2`, `iputils`. `--from-source` also installs `base-devel` and builds with `makepkg -si --needed`. |
+| Debian, Ubuntu | `apt-get` | Qt 6 libraries and QML modules (including `qml6-module-qtqml-workerscript`, which the window needs and Debian splits out of Qt Quick), `openssh-client`, `adb`, `network-manager`, `pkexec`, `iproute2`, `iputils-ping`, `xdg-terminal-exec`, `freerdp2-x11`. `--from-source` also installs `build-essential`, `qmake6`, and the Qt 6 dev packages, then runs `./bin/build`. |
+| Fedora | `dnf` | `qt6-qtbase`, `qt6-qtdeclarative`, `qt6-qtsvg`, `qt6-qtwayland`, `openssh-clients`, `android-tools`, `NetworkManager`, `polkit`, `iproute`, `iputils`, `xdg-terminal-exec`, `freerdp`. `--from-source` also installs the Qt 6 devel packages and a compiler. |
 
 The default is the latest GitHub release binary (`omypocket-linux-x86_64` or `omypocket-linux-aarch64`), plus `omypocket.desktop` and `omypocket.svg` under the prefix (`/usr/local` unless you pass `--prefix`). On Arch and Omarchy, `--from-source` installs the package with `makepkg`, which puts the same files under `/usr`.
 
@@ -115,7 +115,7 @@ The published binary is linked against Qt 6 on Arch. If it does not start on Deb
 
 | | Packages |
 | --- | --- |
-| depends | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `rdesktop` |
+| depends | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp` |
 | makedepends | `gcc`, `make`, `qt6-base`, `qt6-declarative`, `qt6-svg` (`qmake6` comes from `qt6-base`) |
 | optdepends | `iproute2` (live address without NetworkManager), `iputils` (ping), `foot` (SSH session on Hyprland) |
 
