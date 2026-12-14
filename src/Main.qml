@@ -1077,8 +1077,8 @@ ApplicationWindow {
                                     spacing: 2
                                     Label {
                                         text: rdp.state === "missing"
-                                            ? qsTr("rdesktop is not installed")
-                                            : (rdp.installing ? qsTr("Installing rdesktop…") : qsTr("Checking rdesktop…"))
+                                            ? qsTr("FreeRDP is not installed")
+                                            : (rdp.installing ? qsTr("Installing FreeRDP…") : qsTr("Checking FreeRDP…"))
                                         color: win.ink
                                         font.family: outfitSemi.name
                                         font.weight: Font.DemiBold

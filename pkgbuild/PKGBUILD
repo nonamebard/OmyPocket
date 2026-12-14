@@ -14,7 +14,7 @@ depends=(
   'android-tools'
   'networkmanager'
   'polkit'
-  'rdesktop'
+  'freerdp'
 )
 optdepends=(
   'iproute2: set a live address when NetworkManager is not used'

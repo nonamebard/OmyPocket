@@ -30,12 +30,14 @@ struct RdpConnection {
     }
 };
 
-// rdesktop's presence: checking, ready, missing.
-QString findRdesktop();
+// FreeRDP's presence: checking, ready, missing. The client is FreeRDP
+// (xfreerdp3/wlfreerdp3), which speaks the NLA/CredSSP authentication that
+// rdesktop never gained and modern servers require.
+QString findFreerdp();
 bool validRdpServer(const QString &server);
 bool validRdpGeometry(const QString &geometry);
 RdpConnection normalizeConnection(const RdpConnection &raw);
-QStringList rdpArguments(const RdpConnection &connection);
+QStringList freerdpArguments(const RdpConnection &connection);
 
 // The saved connections list lives beside phone.json, so the two pages each
 // own their file and a bad one cannot break the other.
@@ -43,14 +45,14 @@ QString rdpConfigPath();
 bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QString *error);
 QVector<RdpConnection> loadConnections(const QString &path);
 
-// Opens rdesktop for one connection. A password is passed on the command line
-// and rdesktop opens straight away; an empty password makes rdesktop prompt,
+// Opens FreeRDP for one connection. A password is passed on the command line
+// and the client opens straight away; an empty password makes it prompt,
 // which needs a terminal, so it is opened through one.
-bool launchRdesktop(const RdpConnection &connection, const QString &rdesktop, QString *error);
+bool launchFreerdp(const RdpConnection &connection, const QString &freerdp, QString *error);
 
 // Test stand-ins. The real app leaves these empty and uses the system.
 struct RdpTools {
-    QString rdesktop;   // empty = resolve from PATH (honouring OMYPOCKET_RDESKTOP)
+    QString freerdp;    // empty = resolve from PATH (honouring OMYPOCKET_FREERDP)
     std::function<bool(const RdpConnection &, QString *)> launch;
 };
 
@@ -121,7 +123,7 @@ signals:
 private:
     void persist();
     void setState(const QString &state);
-    QString resolvedRdesktop() const;
+    QString resolvedFreerdp() const;
 
     QString m_configPath;
     RdpTools m_tools;

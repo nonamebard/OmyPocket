@@ -407,15 +407,16 @@ private slots:
         connection.password = QStringLiteral("s3cret");
         connection.geometry = QStringLiteral("1280x720");
         connection.keyboard = QStringLiteral("en-us");
-        QCOMPARE(rdpArguments(connection),
-                 QStringList({"-u", "admin", "-d", "CORP", "-p", "s3cret", "-g", "1280x720", "-k", "en-us", "win:3390"}));
+        QCOMPARE(freerdpArguments(connection),
+                 QStringList({"/v:win:3390", "/u:admin", "/d:CORP", "/p:s3cret", "/cert:ignore", "/size:1280x720"}));
 
         connection.password.clear();
         connection.fullscreen = true;
-        const QStringList full = rdpArguments(connection);
-        QVERIFY(full.contains(QStringLiteral("-p")) && full.contains(QStringLiteral("-")));
-        QVERIFY(full.contains(QStringLiteral("-f")));
-        QVERIFY(!full.contains(QStringLiteral("-g"))); // fullscreen overrides geometry
+        const QStringList full = freerdpArguments(connection);
+        QVERIFY(!full.contains(QStringLiteral("/p:s3cret")));
+        QVERIFY(full.contains(QStringLiteral("/cert:ignore")));
+        QVERIFY(full.contains(QStringLiteral("/f")));
+        QVERIFY(!full.contains(QStringLiteral("/size:1280x720"))); // fullscreen overrides geometry
     }
 
     void rdpSaveRoundTrips()
@@ -453,7 +454,7 @@ private slots:
         QTemporaryDir dir;
         RdpConnection launched;
         RdpTools tools;
-        tools.rdesktop = QStringLiteral("/usr/bin/rdesktop");
+        tools.freerdp = QStringLiteral("/usr/bin/xfreerdp3");
         tools.launch = [&](const RdpConnection &connection, QString *) {
             launched = connection;
             return true;
@@ -466,7 +467,7 @@ private slots:
         QCOMPARE(rdp.connections().size(), 1);
         rdp.connectNow();
         QCOMPARE(launched.server, QStringLiteral("win:3389"));
-        QCOMPARE(rdp.notice(), QString("Opening rdesktop."));
+        QCOMPARE(rdp.notice(), QString("Opening FreeRDP."));
 
         launched = RdpConnection{};
         rdp.newConnection();

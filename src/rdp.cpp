@@ -18,13 +18,20 @@ QString trText(const char *source, int n = -1)
 }
 }
 
-QString findRdesktop()
+QString findFreerdp()
 {
     // Lets tests and scripts point at a stand-in without touching the system.
-    const QByteArray override = qgetenv("OMYPOCKET_RDESKTOP");
+    const QByteArray override = qgetenv("OMYPOCKET_FREERDP");
     if (!override.isEmpty())
         return QString::fromLocal8Bit(override);
-    return QStandardPaths::findExecutable(QStringLiteral("rdesktop"));
+    // FreeRDP 3 names its clients xfreerdp3/wlfreerdp3; pre-3.0 used xfreerdp.
+    // The X11 client is the most widely compatible (it runs under XWayland).
+    for (const char *name : {"xfreerdp3", "wlfreerdp3", "xfreerdp"}) {
+        const QString path = QStandardPaths::findExecutable(QString::fromLatin1(name));
+        if (!path.isEmpty())
+            return path;
+    }
+    return {};
 }
 
 bool validRdpServer(const QString &server)
@@ -62,27 +69,28 @@ RdpConnection normalizeConnection(const RdpConnection &raw)
     return connection;
 }
 
-QStringList rdpArguments(const RdpConnection &connection)
+QStringList freerdpArguments(const RdpConnection &connection)
 {
     const RdpConnection c = normalizeConnection(connection);
     QStringList arguments;
+    arguments << QStringLiteral("/v:") + c.server;
     if (!c.username.isEmpty())
-        arguments << QStringLiteral("-u") << c.username;
+        arguments << QStringLiteral("/u:") + c.username;
     if (!c.domain.isEmpty())
-        arguments << QStringLiteral("-d") << c.domain;
-    // `-p -` asks rdesktop to prompt, which needs a controlling terminal; the
-    // caller opens through one when the password is empty.
+        arguments << QStringLiteral("/d:") + c.domain;
+    // The password is passed on the command line; without one, the client
+    // prompts on the terminal it is opened in.
     if (!c.password.isEmpty())
-        arguments << QStringLiteral("-p") << c.password;
-    else
-        arguments << QStringLiteral("-p") << QStringLiteral("-");
+        arguments << QStringLiteral("/p:") + c.password;
+    // The server's certificate is self-signed. Accept it so the connect stays
+    // non-interactive, the same way rdesktop accepted the user's exception.
+    arguments << QStringLiteral("/cert:ignore");
     if (c.fullscreen)
-        arguments << QStringLiteral("-f");
+        arguments << QStringLiteral("/f");
     else if (!c.geometry.isEmpty())
-        arguments << QStringLiteral("-g") << c.geometry;
-    if (!c.keyboard.isEmpty())
-        arguments << QStringLiteral("-k") << c.keyboard;
-    arguments << c.server;
+        arguments << QStringLiteral("/size:") + c.geometry;
+    // Keyboard layout is auto-detected from the local XKB map, so the field
+    // is kept on the form but not forwarded.
     return arguments;
 }
 
@@ -167,26 +175,26 @@ QVector<RdpConnection> loadConnections(const QString &path)
     return list;
 }
 
-bool launchRdesktop(const RdpConnection &connection, const QString &rdesktop, QString *error)
+bool launchFreerdp(const RdpConnection &connection, const QString &freerdp, QString *error)
 {
     const RdpConnection c = normalizeConnection(connection);
-    const QStringList arguments = rdpArguments(c);
+    const QStringList arguments = freerdpArguments(c);
 
-    // With a password rdesktop needs no terminal; open it straight away.
+    // With a password FreeRDP needs no terminal; open it straight away.
     if (!c.password.isEmpty()) {
-        if (QProcess::startDetached(rdesktop, arguments))
+        if (QProcess::startDetached(freerdp, arguments))
             return true;
         if (error)
-            *error = rdesktop;
+            *error = freerdp;
         return false;
     }
 
-    // Empty password: rdesktop prompts on the terminal. Mirror the ssh page:
+    // Empty password: FreeRDP prompts on the terminal. Mirror the ssh page:
     // on Hyprland, foot has no hold argument in its desktop entry, so launch
     // it directly to keep a refused login on screen.
     const QString foot = QStandardPaths::findExecutable(QStringLiteral("foot"));
     if (!qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE") && !foot.isEmpty()) {
-        QStringList args{QStringLiteral("--hold"), QStringLiteral("--title=OmyPocket"), QStringLiteral("-e"), rdesktop};
+        QStringList args{QStringLiteral("--hold"), QStringLiteral("--title=OmyPocket"), QStringLiteral("-e"), freerdp};
         args += arguments;
         if (QProcess::startDetached(foot, args))
             return true;
@@ -198,7 +206,7 @@ bool launchRdesktop(const RdpConnection &connection, const QString &rdesktop, QS
             *error = QStringLiteral("xdg-terminal-exec");
         return false;
     }
-    QStringList args{QStringLiteral("--title=OmyPocket"), QStringLiteral("--hold"), QStringLiteral("--"), rdesktop};
+    QStringList args{QStringLiteral("--title=OmyPocket"), QStringLiteral("--hold"), QStringLiteral("--"), freerdp};
     args += arguments;
     if (!QProcess::startDetached(terminal, args)) {
         if (error)
@@ -220,15 +228,15 @@ Rdp::Rdp(const QString &configPath, RdpTools tools, bool probe, QObject *parent)
         m_installTimeout.stop();
         m_installing = false;
         emit busyChanged();
-        const QString state = findRdesktop().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready");
+        const QString state = findFreerdp().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready");
         setState(state);
         if (code == 0 && status == QProcess::NormalExit) {
             m_error.clear();
-            m_notice = trText("rdesktop is installed");
+            m_notice = trText("FreeRDP is installed");
         } else {
             const QString detail = QString::fromUtf8(m_install.readAllStandardError()).trimmed();
-            m_error = detail.isEmpty() ? trText("Could not install rdesktop.")
-                                       : trText("Could not install rdesktop: %1").arg(detail);
+            m_error = detail.isEmpty() ? trText("Could not install FreeRDP.")
+                                       : trText("Could not install FreeRDP: %1").arg(detail);
             m_notice.clear();
         }
         emit messageChanged();
@@ -260,11 +268,11 @@ QVariantList Rdp::connections() const
     return list;
 }
 
-QString Rdp::resolvedRdesktop() const
+QString Rdp::resolvedFreerdp() const
 {
-    if (!m_tools.rdesktop.isEmpty())
-        return m_tools.rdesktop;
-    return findRdesktop();
+    if (!m_tools.freerdp.isEmpty())
+        return m_tools.freerdp;
+    return findFreerdp();
 }
 
 void Rdp::setState(const QString &state)
@@ -277,7 +285,7 @@ void Rdp::setState(const QString &state)
 
 void Rdp::refresh()
 {
-    setState(resolvedRdesktop().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready"));
+    setState(resolvedFreerdp().isEmpty() ? QStringLiteral("missing") : QStringLiteral("ready"));
 }
 
 void Rdp::retranslate()
@@ -464,24 +472,24 @@ void Rdp::connectNow()
         emit messageChanged();
         return;
     }
-    const QString rdesktop = resolvedRdesktop();
-    if (rdesktop.isEmpty()) {
+    const QString freerdp = resolvedFreerdp();
+    if (freerdp.isEmpty()) {
         setState(QStringLiteral("missing"));
-        m_error = trText("rdesktop is not installed");
+        m_error = trText("FreeRDP is not installed");
         m_notice.clear();
         emit messageChanged();
         return;
     }
     QString detail;
     const bool ok = m_tools.launch ? m_tools.launch(clean, &detail)
-                                   : launchRdesktop(clean, rdesktop, &detail);
+                                   : launchFreerdp(clean, freerdp, &detail);
     if (!ok) {
-        m_error = detail.isEmpty() ? trText("Could not open rdesktop.")
-                                   : trText("Could not open rdesktop: %1").arg(detail);
+        m_error = detail.isEmpty() ? trText("Could not open FreeRDP.")
+                                   : trText("Could not open FreeRDP: %1").arg(detail);
         m_notice.clear();
     } else {
         m_error.clear();
-        m_notice = trText("Opening rdesktop.");
+        m_notice = trText("Opening FreeRDP.");
     }
     emit messageChanged();
 }
@@ -504,6 +512,6 @@ void Rdp::install()
     emit messageChanged();
     // One elevated pacman; the desktop asks for an administrator once.
     m_install.start(pkexec, {QStringLiteral("--"), QStringLiteral("pacman"), QStringLiteral("-Sy"),
-                             QStringLiteral("--noconfirm"), QStringLiteral("rdesktop")});
+                             QStringLiteral("--noconfirm"), QStringLiteral("freerdp")});
     m_installTimeout.start();
 }
