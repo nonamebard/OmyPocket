@@ -1,5 +1,5 @@
 pkgname=omypocket
-pkgver=1.2.2a
+pkgver=2.0.0a
 pkgrel=1
 pkgdesc='SSH into an Android phone, built for Omarchians'
 arch=('x86_64' 'aarch64')
@@ -15,6 +15,7 @@ depends=(
   'networkmanager'
   'polkit'
   'freerdp'
+  'tigervnc'
 )
 optdepends=(
   'iproute2: set a live address when NetworkManager is not used'

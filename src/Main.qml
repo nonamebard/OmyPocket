@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -32,6 +33,7 @@ ApplicationWindow {
     readonly property bool editing: (tab === 0 && (userField.activeFocus || hostField.activeFocus || portField.activeFocus || keyField.activeFocus))
         || (tab === 1 && (ipField.activeFocus || maskField.activeFocus || gatewayField.activeFocus || pingField.activeFocus))
         || (tab === 2 && (rdpNameField.activeFocus || rdpServerField.activeFocus || rdpUserField.activeFocus || rdpDomainField.activeFocus || rdpPasswordField.activeFocus || rdpGeometryField.activeFocus || rdpKeyboardField.activeFocus))
+        || (tab === 3 && (vncNameField.activeFocus || vncServerField.activeFocus || vncPasswordField.activeFocus || vncGeometryField.activeFocus || vncCertField.activeFocus))
     readonly property color page: dark ? "#111111" : "#FFFFFF"
     readonly property color ink: dark ? "#EDEDED" : "#141414"
     readonly property color muted: dark ? "#9A9A9A" : "#6E6E6E"
@@ -56,6 +58,8 @@ ApplicationWindow {
             link.refresh()
         else if (tab === 2)
             rdp.refresh()
+        else if (tab === 3)
+            vnc.refresh()
     }
 
     function markFor(state) {
@@ -67,11 +71,11 @@ ApplicationWindow {
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !editing; onActivated: Qt.quit() }
     Shortcut { sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: helpVisible; onActivated: win.helpVisible = false }
-    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: (tab === 0 || tab === 2) && !editing && !helpVisible; onActivated: tab === 0 ? backend.connectAuto() : rdp.connectNow() }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: (tab === 0 || tab === 2 || tab === 3) && !editing && !helpVisible; onActivated: tab === 0 ? backend.connectAuto() : (tab === 2 ? rdp.connectNow() : vnc.connectNow()) }
     Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectUsb() }
     Shortcut { sequence: "W"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.connectWifi() }
-    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: tab === 0 ? backend.refresh() : (tab === 1 ? link.refresh() : rdp.refresh()) }
-    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: tab === 2 && !editing && !helpVisible; onActivated: rdp.save() }
+    Shortcut { sequence: "R"; context: Qt.ApplicationShortcut; enabled: !editing && !helpVisible; onActivated: tab === 0 ? backend.refresh() : (tab === 1 ? link.refresh() : (tab === 2 ? rdp.refresh() : vnc.refresh())) }
+    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: (tab === 2 || tab === 3) && !editing && !helpVisible; onActivated: tab === 2 ? rdp.save() : vnc.save() }
     Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && !helpVisible; onActivated: backend.copyCommand() }
     Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: tab === 0 && !helpVisible; onActivated: userField.forceActiveFocus() }
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: tab === 0 && !editing && backend.canUndo; onActivated: backend.undo() }
@@ -412,6 +416,11 @@ ApplicationWindow {
                         title: qsTr("Mstsc")
                         selected: win.tab === 2
                         onChosen: win.tab = 2
+                    }
+                    TabTitle {
+                        title: qsTr("VNC")
+                        selected: win.tab === 3
+                        onChosen: win.tab = 3
                     }
                 }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 12 }
@@ -1407,6 +1416,477 @@ ApplicationWindow {
                             KeyHint { key: "S"; action: qsTr("Save") }
                             KeyHint { key: "R"; action: qsTr("Check again") }
                             KeyHint { key: "?"; action: qsTr("Show shortcuts") }
+                        }
+                    }
+                }
+
+                Flickable {
+                    id: vncScroller
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: vncColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle {
+                            implicitWidth: 6
+                            radius: 3
+                            color: win.stroke
+                            opacity: parent.active ? 0.95 : 0.4
+                        }
+                    }
+
+                    ColumnLayout {
+                        id: vncColumn
+                        width: vncScroller.width
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumHeight: 72
+                            spacing: 14
+                            Item {
+                                implicitWidth: 52
+                                implicitHeight: 52
+                                Layout.preferredWidth: 52
+                                Layout.preferredHeight: 52
+                                Layout.minimumWidth: 52
+                                Layout.minimumHeight: 52
+                                Layout.maximumWidth: 52
+                                Layout.maximumHeight: 52
+                                Layout.alignment: Qt.AlignVCenter
+                                clip: true
+                                Image {
+                                    anchors.fill: parent
+                                    source: win.meteor
+                                    fillMode: Image.PreserveAspectFit
+                                    verticalAlignment: Image.AlignVCenter
+                                    horizontalAlignment: Image.AlignHCenter
+                                    smooth: true
+                                    mipmap: true
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Label {
+                                    text: qsTr("VNC")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 28
+                                }
+                                Label {
+                                    text: qsTr("Remote desktop over VNC")
+                                    color: win.muted
+                                    font.family: outfit.name
+                                    font.pixelSize: 12
+                                    font.capitalization: Font.AllUppercase
+                                    font.letterSpacing: 1.8
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: vnc.state !== "ready"
+                            Layout.fillWidth: true
+                            radius: theme.radius
+                            color: win.card
+                            border.width: 1
+                            border.color: win.line
+                            implicitHeight: vncDepRow.implicitHeight + 24
+
+                            RowLayout {
+                                id: vncDepRow
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 12
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Label {
+                                        text: vnc.state === "missing"
+                                            ? qsTr("TigerVNC is not installed")
+                                            : (vnc.installing ? qsTr("Installing TigerVNC…") : qsTr("Checking TigerVNC…"))
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 15
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                Rectangle {
+                                    visible: vnc.state === "missing" && !vnc.installing
+                                    radius: theme.radius
+                                    color: win.card
+                                    border.width: 1
+                                    border.color: win.stroke
+                                    implicitWidth: vncInstallText.implicitWidth + 28
+                                    implicitHeight: vncInstallText.implicitHeight + 14
+                                    Label {
+                                        id: vncInstallText
+                                        anchors.centerIn: parent
+                                        text: qsTr("Install")
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 14
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: vnc.install()
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: qsTr("Saved connections")
+                                color: win.muted
+                                font.pixelSize: 13
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: qsTr("New")
+                                color: win.ink
+                                font.pixelSize: 13
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: vnc.newConnection()
+                                }
+                            }
+                        }
+
+                        Column {
+                            id: vncList
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Repeater {
+                                model: vnc.connections
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: vncList.width
+                                    height: vncBody.implicitHeight + 28
+                                    radius: theme.radius
+                                    color: win.card
+                                    border.width: vnc.index === index ? 2 : 1
+                                    border.color: vnc.index === index ? win.ink : win.line
+
+                                    RowLayout {
+                                        id: vncBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 14
+                                        spacing: 8
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Label {
+                                                text: modelData.name !== "" ? modelData.name : modelData.server
+                                                color: win.ink
+                                                font.pixelSize: 16
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                            Label {
+                                                text: modelData.server
+                                                color: win.muted
+                                                font.pixelSize: 13
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                        Label {
+                                            text: "✕"
+                                            color: win.muted
+                                            font.pixelSize: 14
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: vnc.remove(index)
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: vnc.select(index)
+                                    }
+                                }
+                            }
+                        }
+
+                        GridLayout {
+                            columns: 4
+                            columnSpacing: 12
+                            rowSpacing: 10
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: vncColumn.width
+
+                            FieldLabel { text: qsTr("Name") }
+                            InkField {
+                                id: vncNameField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !vncNameField.activeFocus
+                                    value: vnc.name
+                                }
+                                onTextEdited: vnc.name = text
+                            }
+                            FieldLabel { text: qsTr("Server") }
+                            InkField {
+                                id: vncServerField
+                                Layout.fillWidth: true
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !vncServerField.activeFocus
+                                    value: vnc.server
+                                }
+                                onTextEdited: vnc.server = text
+                            }
+
+                            FieldLabel { text: qsTr("Password") }
+                            InkField {
+                                id: vncPasswordField
+                                Layout.fillWidth: true
+                                echoMode: TextInput.Password
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !vncPasswordField.activeFocus
+                                    value: vnc.password
+                                }
+                                onTextEdited: vnc.password = text
+                            }
+                            FieldLabel { text: qsTr("Resolution") }
+                            InkField {
+                                id: vncGeometryField
+                                Layout.fillWidth: true
+                                placeholderText: "1920x1080"
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !vncGeometryField.activeFocus
+                                    value: vnc.geometry
+                                }
+                                onTextEdited: vnc.geometry = text
+                            }
+
+                            FieldLabel { text: qsTr("Certificate") }
+                            InkField {
+                                id: vncCertField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("none")
+                                Binding on text {
+                                    restoreMode: Binding.RestoreNone
+                                    when: !vncCertField.activeFocus
+                                    value: vnc.cert
+                                }
+                                onTextEdited: vnc.cert = text
+                            }
+                            FieldLabel { text: qsTr("Full screen") }
+                            Switch {
+                                id: vncFullscreen
+                                checked: vnc.fullscreen
+                                onToggled: vnc.fullscreen = checked
+                                Layout.alignment: Qt.AlignVCenter
+                                Material.accent: win.ink
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Rectangle {
+                                radius: theme.radius
+                                color: win.card
+                                border.width: 1
+                                border.color: win.stroke
+                                implicitWidth: vncImportText.implicitWidth + 28
+                                implicitHeight: vncImportText.implicitHeight + 14
+                                Label {
+                                    id: vncImportText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Import certificate")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 14
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: vncImportDialog.open()
+                                }
+                            }
+                            Rectangle {
+                                radius: theme.radius
+                                color: win.card
+                                border.width: 1
+                                border.color: win.stroke
+                                implicitWidth: vncExportText.implicitWidth + 28
+                                implicitHeight: vncExportText.implicitHeight + 14
+                                Label {
+                                    id: vncExportText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Export certificate")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 14
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: vncExportDialog.open()
+                                }
+                            }
+                        }
+
+                        Label {
+                            text: qsTr("Leave the password empty to be asked for it.")
+                            color: win.muted
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: vncConnectRow.implicitHeight + 24
+                            radius: theme.radius
+                            color: win.card
+                            border.width: vnc.canConnect ? 2 : 1
+                            border.color: vnc.canConnect ? win.ink : win.line
+                            opacity: vnc.installing ? 0.45 : 1
+
+                            RowLayout {
+                                id: vncConnectRow
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 12
+
+                                Rectangle {
+                                    radius: Math.min(4, theme.radius)
+                                    color: win.field
+                                    border.width: 1
+                                    border.color: win.stroke
+                                    implicitWidth: vncSpaceText.implicitWidth + 20
+                                    implicitHeight: vncSpaceText.implicitHeight + 12
+                                    Label {
+                                        id: vncSpaceText
+                                        anchors.centerIn: parent
+                                        text: "Space"
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 14
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Label {
+                                        text: qsTr("Connect")
+                                        color: win.ink
+                                        font.family: outfitSemi.name
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 18
+                                    }
+                                    Label {
+                                        text: qsTr("Space opens the remote desktop")
+                                        color: win.muted
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !vnc.installing
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: vnc.connectNow()
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Rectangle {
+                                radius: theme.radius
+                                color: win.card
+                                border.width: 1
+                                border.color: win.stroke
+                                implicitWidth: vncSaveText.implicitWidth + 28
+                                implicitHeight: vncSaveText.implicitHeight + 14
+                                Label {
+                                    id: vncSaveText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Save")
+                                    color: win.ink
+                                    font.family: outfitSemi.name
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 14
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: vnc.save()
+                                }
+                            }
+                            Label {
+                                text: vnc.error !== "" ? vnc.error : vnc.notice
+                                visible: text !== ""
+                                color: win.ink
+                                font.pixelSize: 14
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            KeyHint { key: "Space"; action: qsTr("Connect") }
+                            KeyHint { key: "S"; action: qsTr("Save") }
+                            KeyHint { key: "R"; action: qsTr("Check again") }
+                            KeyHint { key: "?"; action: qsTr("Show shortcuts") }
+                        }
+
+                        FileDialog {
+                            id: vncImportDialog
+                            title: qsTr("Import certificate")
+                            fileMode: FileDialog.OpenFile
+                            nameFilters: [qsTr("Certificates") + " (*.pem *.crt *.cer)"]
+                            onAccepted: {
+                                vnc.importCertificate(selectedFile)
+                                vnc.cert = String(selectedFile).split("/").pop()
+                            }
+                        }
+
+                        FileDialog {
+                            id: vncExportDialog
+                            title: qsTr("Export certificate")
+                            fileMode: FileDialog.SaveFile
+                            nameFilters: [qsTr("Certificates") + " (*.pem *.crt *.cer)"]
+                            onAccepted: vnc.exportCertificate(vnc.cert, selectedFile)
                         }
                     }
                 }

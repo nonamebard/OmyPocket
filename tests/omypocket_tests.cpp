@@ -15,6 +15,7 @@
 #include "rdp.h"
 #include "theme.h"
 #include "translator.h"
+#include "vnc.h"
 
 #include <QNetworkInterface>
 
@@ -592,6 +593,137 @@ private slots:
         const QString empty = src.path() + QStringLiteral("/empty");
         QVERIFY(!installRdpBarPlugin(empty, target, &error));
         QVERIFY(!error.isEmpty());
+    }
+
+    void vncValidatesServerAndGeometry()
+    {
+        QVERIFY(validVncServer(QStringLiteral("host")));
+        QVERIFY(validVncServer(QStringLiteral("host:5901")));
+        QVERIFY(validVncServer(QStringLiteral("192.0.2.10")));
+        QVERIFY(!validVncServer(QStringLiteral("bad host")));
+        QVERIFY(!validVncServer(QString()));
+
+        QString host;
+        int port = 0;
+        QVERIFY(splitVncServer(QStringLiteral("host"), &host, &port));
+        QCOMPARE(host, QString("host"));
+        QCOMPARE(port, 5900);
+        QVERIFY(splitVncServer(QStringLiteral("host:5901"), &host, &port));
+        QCOMPARE(host, QString("host"));
+        QCOMPARE(port, 5901);
+
+        QVERIFY(validVncGeometry(QStringLiteral("1920x1080")));
+        QVERIFY(!validVncGeometry(QStringLiteral("wide")));
+    }
+
+    void vncBuildsArguments()
+    {
+        VncConnection connection;
+        connection.server = QStringLiteral("host");
+        connection.fullscreen = true;
+        connection.geometry = QStringLiteral("1280x720");
+        QCOMPARE(vncArguments(connection),
+                 QStringList({QStringLiteral("-AlwaysCursor"), QStringLiteral("-CursorType"),
+                              QStringLiteral("System"), QStringLiteral("-FullScreen")}));
+
+        connection.fullscreen = false;
+        QCOMPARE(vncArguments(connection),
+                 QStringList({QStringLiteral("-AlwaysCursor"), QStringLiteral("-CursorType"),
+                              QStringLiteral("System"), QStringLiteral("-geometry"),
+                              QStringLiteral("1280x720")}));
+    }
+
+    void vncLaunchArgumentsOrder()
+    {
+        VncConnection connection;
+        connection.server = QStringLiteral("10.0.0.5");
+        connection.geometry = QStringLiteral("1280x720");
+
+        // Without a password file: flags first, target host::port last.
+        QCOMPARE(vncLaunchArguments(connection, QString()),
+                 QStringList({QStringLiteral("-AlwaysCursor"), QStringLiteral("-CursorType"),
+                              QStringLiteral("System"), QStringLiteral("-geometry"),
+                              QStringLiteral("1280x720"), QStringLiteral("10.0.0.5::5900")}));
+
+        // With a password file: -PasswordFile <path> MUST come first, with the
+        // path immediately after the flag (prepend order regression), and the
+        // target still last.
+        QCOMPARE(vncLaunchArguments(connection, QStringLiteral("/tmp/pwdfile")),
+                 QStringList({QStringLiteral("-PasswordFile"), QStringLiteral("/tmp/pwdfile"),
+                              QStringLiteral("-AlwaysCursor"), QStringLiteral("-CursorType"),
+                              QStringLiteral("System"), QStringLiteral("-geometry"),
+                              QStringLiteral("1280x720"), QStringLiteral("10.0.0.5::5900")}));
+
+        // A named display uses host::port too (host:N is a display, host::N is
+        // a raw port).
+        connection.server = QStringLiteral("10.0.0.5:5901");
+        QCOMPARE(vncLaunchArguments(connection, QString()).last(),
+                 QStringLiteral("10.0.0.5::5901"));
+    }
+
+    void vncSaveRoundTripsEncrypted()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("vnc.json");
+        VncConnection one;
+        one.name = QStringLiteral("Box");
+        one.server = QStringLiteral("10.0.0.5:5901");
+        one.password = QStringLiteral("secretpw");
+        one.geometry = QStringLiteral("1920x1080");
+        QString error;
+        QVERIFY2(saveVncConnections(path, {one}, &error), qPrintable(error));
+        const QVector<VncConnection> loaded = loadVncConnections(path);
+        QCOMPARE(loaded.size(), 1);
+        QCOMPARE(loaded.first(), one);
+        QFile raw(path);
+        QVERIFY(raw.open(QIODevice::ReadOnly));
+        QVERIFY(!raw.readAll().contains("secretpw"));
+    }
+
+    void vncRefusesWhenPortClosed()
+    {
+        QTemporaryDir dir;
+        VncConnection launched;
+        VncTools tools;
+        tools.vncviewer = QStringLiteral("/usr/bin/vncviewer");
+        QString probedHost;
+        int probedPort = 0;
+        tools.tcp = [&](const QString &host, int port) {
+            probedHost = host;
+            probedPort = port;
+            return false;
+        };
+        tools.launch = [&](const VncConnection &connection, QString *) {
+            launched = connection;
+            return true;
+        };
+        Vnc vnc(dir.filePath("vnc.json"), tools, false);
+        vnc.setServer(QStringLiteral("10.70.1.222"));
+        vnc.connectNow();
+        QCOMPARE(probedHost, QString("10.70.1.222"));
+        QCOMPARE(probedPort, 5900);
+        QCOMPARE(vnc.error(), QString("Cannot connect: port 5900 on 10.70.1.222 is closed."));
+        QVERIFY(launched.server.isEmpty());
+    }
+
+    void vncImportExportCertificate()
+    {
+        QTemporaryDir src;
+        const QString sourcePath = src.filePath("server.pem");
+        QFile cert(sourcePath);
+        QVERIFY(cert.open(QIODevice::WriteOnly));
+        cert.write("-----BEGIN CERTIFICATE-----\n");
+        cert.close();
+
+        QString error;
+        QVERIFY2(importCertificate(sourcePath, &error), qPrintable(error));
+        QVERIFY(listCertificates().contains(QStringLiteral("server.pem")));
+
+        const QString dest = src.filePath("exported.pem");
+        QVERIFY2(exportCertificate(QStringLiteral("server.pem"), dest, &error), qPrintable(error));
+        QVERIFY(QFile::exists(dest));
+
+        QFile::remove(vncCertDir() + QStringLiteral("/server.pem"));
     }
 
     void defaultGatewayUsesLittleEndianAndTheLowestMetric()

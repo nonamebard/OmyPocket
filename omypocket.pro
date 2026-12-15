@@ -11,10 +11,12 @@ HEADERS += \
     src/link.h \
     src/phone.h \
     src/rdp.h \
+    src/secret.h \
     src/system.h \
     src/appearance.h \
     src/theme.h \
-    src/translator.h
+    src/translator.h \
+    src/vnc.h
 
 SOURCES += \
     src/main.cpp \
@@ -23,9 +25,11 @@ SOURCES += \
     src/link.cpp \
     src/phone.cpp \
     src/rdp.cpp \
+    src/secret.cpp \
     src/system.cpp \
     src/appearance.cpp \
     src/theme.cpp \
-    src/translator.cpp
+    src/translator.cpp \
+    src/vnc.cpp
 
 RESOURCES += src/resources.qrc

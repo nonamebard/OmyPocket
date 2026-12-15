@@ -17,6 +17,7 @@
 #include "rdp.h"
 #include "theme.h"
 #include "translator.h"
+#include "vnc.h"
 
 static void installOutfit()
 {
@@ -44,7 +45,7 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
         QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-        QGuiApplication::setApplicationVersion(QStringLiteral("1.2.2a"));
+        QGuiApplication::setApplicationVersion(QStringLiteral("2.0.0a"));
         Translator translator;
         app.installTranslator(&translator);
         return runCli(arguments);
@@ -66,7 +67,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(count, av.data());
     QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-    QGuiApplication::setApplicationVersion(QStringLiteral("1.2.2a"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("2.0.0a"));
     QGuiApplication::setOrganizationName(QStringLiteral("omypocket"));
     // Matches the window to omypocket.desktop, so the compositor and the launcher
     // pick up the installed icon. The bundled copy is used before install.
@@ -88,6 +89,7 @@ int main(int argc, char *argv[])
     // Rdp object loads, so its first read already sees the migrated file.
     migrateLegacyRdpConfig();
     Rdp rdp(rdpConfigPath());
+    Vnc vnc(vncConfigPath());
     // Make the bundled Omarchy bar plugin available. Ignore failure silently:
     // the app still works without the bar launcher.
     QString pluginError;
@@ -99,12 +101,14 @@ int main(int argc, char *argv[])
     QObject::connect(&translator, &Translator::changed, &backend, &Backend::retranslate);
     QObject::connect(&translator, &Translator::changed, &link, &Link::retranslate);
     QObject::connect(&translator, &Translator::changed, &rdp, &Rdp::retranslate);
+    QObject::connect(&translator, &Translator::changed, &vnc, &Vnc::retranslate);
     engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("appearance"), &appearance);
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("link"), &link);
     engine.rootContext()->setContextProperty(QStringLiteral("rdp"), &rdp);
+    engine.rootContext()->setContextProperty(QStringLiteral("vnc"), &vnc);
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

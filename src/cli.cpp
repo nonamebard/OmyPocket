@@ -3,6 +3,7 @@
 #include "phone.h"
 #include "rdp.h"
 #include "system.h"
+#include "vnc.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -326,6 +327,51 @@ int rdpCommand(const QStringList &arguments)
     return 1;
 }
 
+int vncCommand(const QStringList &arguments)
+{
+    const QString action = arguments.value(2);
+    if (action == QLatin1String("export")) {
+        QTextStream(stdout) << vncConnectionsToJson(loadVncConnections(vncConfigPath()));
+        return 0;
+    }
+    if (action == QLatin1String("import")) {
+        QFile in;
+        if (!in.open(stdin, QIODevice::ReadOnly))
+            return fail(text("Could not read the connections."), false);
+        const QByteArray body = in.readAll();
+        QString error;
+        if (!saveVncConnections(vncConfigPath(), vncConnectionsFromJson(body), &error))
+            return fail(text("Could not save the connections: %1").arg(error), false);
+        return 0;
+    }
+    if (action == QLatin1String("reachable")) {
+        const QString server = arguments.value(3);
+        QString host;
+        int port = 5900;
+        if (!splitVncServer(server, &host, &port))
+            return 1;
+        return tcpOpen(host, port, 1500) ? 0 : 1;
+    }
+    if (action == QLatin1String("connect")) {
+        bool ok = false;
+        const int index = arguments.value(3).toInt(&ok);
+        if (!ok)
+            return 1;
+        const QVector<VncConnection> list = loadVncConnections(vncConfigPath());
+        if (index < 0 || index >= list.size())
+            return 1;
+        const QString vncviewer = findVncviewer();
+        if (vncviewer.isEmpty())
+            return 1;
+        QString error;
+        if (!launchVncviewer(list.at(index), vncviewer, &error))
+            return 1;
+        return 0;
+    }
+    printErr(text("Use omypocket vnc export, import, reachable <server>, or connect <index>."));
+    return 1;
+}
+
 int help(const QStringList &arguments)
 {
     const QString topic = arguments.value(2);
@@ -350,12 +396,16 @@ QString cliSummary()
         "  rdp export                      Print the saved RDP connections\n"
         "  rdp import                      Replace them from JSON on stdin\n"
         "  rdp reachable <server>          Exit 0 when the RDP port is open\n"
+        "  vnc export                      Print the saved VNC connections\n"
+        "  vnc import                      Replace them from JSON on stdin\n"
+        "  vnc reachable <server>          Exit 0 when the VNC port is open\n"
+        "  vnc connect <index>             Launch a saved VNC connection\n"
         "  help [command]                  List commands");
 }
 
 bool isCliCommand(const QString &word)
 {
-    return QStringList{QStringLiteral("status"), QStringLiteral("connect"), QStringLiteral("skill"), QStringLiteral("rdp"), QStringLiteral("help")}
+    return QStringList{QStringLiteral("status"), QStringLiteral("connect"), QStringLiteral("skill"), QStringLiteral("rdp"), QStringLiteral("vnc"), QStringLiteral("help")}
         .contains(word);
 }
 
@@ -370,5 +420,7 @@ int runCli(const QStringList &arguments)
         return skill(arguments);
     if (command == QLatin1String("rdp"))
         return rdpCommand(arguments);
+    if (command == QLatin1String("vnc"))
+        return vncCommand(arguments);
     return help(arguments);
 }

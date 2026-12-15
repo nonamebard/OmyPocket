@@ -1,6 +1,6 @@
 #include "rdp.h"
+#include "secret.h"
 
-#include <QCryptographicHash>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -11,10 +11,6 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
-#include <QSysInfo>
-
-#include <openssl/evp.h>
-#include <openssl/rand.h>
 
 namespace {
 QString trText(const char *source, int n = -1)
@@ -135,134 +131,6 @@ bool splitRdpServer(const QString &server, QString *host, int *port)
     }
     *host = value;
     return true;
-}
-
-static QString stateHome()
-{
-    const QByteArray xdg = qgetenv("XDG_STATE_HOME");
-    if (!xdg.isEmpty())
-        return QString::fromLocal8Bit(xdg);
-    return QDir::homePath() + QStringLiteral("/.local/state");
-}
-
-// ---- Encryption ---------------------------------------------------------
-//
-// The connections file holds RDP passwords, so it is encrypted at rest with
-// AES-256-GCM. The key is derived from the machine id, so the file only opens
-// on the machine that wrote it (copying it elsewhere yields nothing). This is
-// not a substitute for a passphrase-backed secret store — it protects against
-// casual reading and off-machine copying, not an attacker on the box.
-
-static const QByteArray kCryptoMagic = QByteArrayLiteral("OMPRDP01");
-static const QByteArray kCryptoAad = QByteArrayLiteral("omypocket-rdp-v1");
-
-static QByteArray deriveKey()
-{
-    QByteArray machine;
-    QFile idFile(QStringLiteral("/etc/machine-id"));
-    if (idFile.open(QIODevice::ReadOnly))
-        machine = idFile.readAll().trimmed();
-    if (machine.isEmpty())
-        machine = QSysInfo::machineUniqueId();
-    const QByteArray material = kCryptoAad + QByteArrayLiteral(":") + machine;
-    return QCryptographicHash::hash(material, QCryptographicHash::Sha256);
-}
-
-static QByteArray encryptBody(const QByteArray &plain, QString *error)
-{
-    unsigned char nonce[12];
-    if (RAND_bytes(nonce, sizeof nonce) != 1) {
-        if (error)
-            *error = QStringLiteral("the system has no random source");
-        return {};
-    }
-    const QByteArray key = deriveKey();
-    EVP_CIPHER_CTX *context = EVP_CIPHER_CTX_new();
-    if (!context) {
-        if (error)
-            *error = QStringLiteral("could not initialize encryption");
-        return {};
-    }
-    QByteArray out(plain.size() + 16, Qt::Uninitialized);
-    int written = 0;
-    int total = 0;
-    bool ok = true;
-    if (EVP_EncryptInit_ex(context, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1
-        || EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_IVLEN, 12, nullptr) != 1
-        || EVP_EncryptInit_ex(context, nullptr, nullptr,
-                              reinterpret_cast<const unsigned char *>(key.constData()), nonce) != 1
-        || EVP_EncryptUpdate(context, nullptr, &written,
-                             reinterpret_cast<const unsigned char *>(kCryptoAad.constData()), int(kCryptoAad.size())) != 1
-        || EVP_EncryptUpdate(context, reinterpret_cast<unsigned char *>(out.data()), &written,
-                             reinterpret_cast<const unsigned char *>(plain.constData()), int(plain.size())) != 1)
-        ok = false;
-    total = written;
-    if (ok && EVP_EncryptFinal_ex(context, reinterpret_cast<unsigned char *>(out.data()) + total, &written) != 1)
-        ok = false;
-    total += written;
-    if (ok && EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_GET_TAG, 16,
-                                  reinterpret_cast<unsigned char *>(out.data()) + total) != 1)
-        ok = false;
-    EVP_CIPHER_CTX_free(context);
-    if (!ok) {
-        if (error)
-            *error = QStringLiteral("could not encrypt the connections");
-        return {};
-    }
-    out.resize(total + 16);
-    QByteArray result;
-    result.reserve(kCryptoMagic.size() + 12 + out.size());
-    result.append(kCryptoMagic);
-    result.append(reinterpret_cast<const char *>(nonce), 12);
-    result.append(out);
-    return result;
-}
-
-static QByteArray decryptBody(const QByteArray &blob, QString *error)
-{
-    if (blob.size() < kCryptoMagic.size() + 12 + 16) {
-        if (error)
-            *error = QStringLiteral("the saved connections are too short");
-        return {};
-    }
-    const QByteArray key = deriveKey();
-    const unsigned char *nonce = reinterpret_cast<const unsigned char *>(blob.constData()) + kCryptoMagic.size();
-    const unsigned char *cipher = nonce + 12;
-    const int cipherLength = blob.size() - kCryptoMagic.size() - 12 - 16;
-    const unsigned char *tag = cipher + cipherLength;
-
-    EVP_CIPHER_CTX *context = EVP_CIPHER_CTX_new();
-    if (!context) {
-        if (error)
-            *error = QStringLiteral("could not initialize decryption");
-        return {};
-    }
-    QByteArray out(cipherLength, Qt::Uninitialized);
-    int written = 0;
-    int total = 0;
-    bool ok = true;
-    if (EVP_DecryptInit_ex(context, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1
-        || EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_IVLEN, 12, nullptr) != 1
-        || EVP_DecryptInit_ex(context, nullptr, nullptr,
-                              reinterpret_cast<const unsigned char *>(key.constData()), nonce) != 1
-        || EVP_DecryptUpdate(context, nullptr, &written,
-                             reinterpret_cast<const unsigned char *>(kCryptoAad.constData()), int(kCryptoAad.size())) != 1
-        || EVP_DecryptUpdate(context, reinterpret_cast<unsigned char *>(out.data()), &written, cipher, cipherLength) != 1)
-        ok = false;
-    total = written;
-    if (ok && EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_TAG, 16, const_cast<unsigned char *>(tag)) != 1)
-        ok = false;
-    if (ok && EVP_DecryptFinal_ex(context, reinterpret_cast<unsigned char *>(out.data()) + total, &written) != 1)
-        ok = false;
-    total += written;
-    EVP_CIPHER_CTX_free(context);
-    if (!ok) {
-        if (error)
-            *error = QStringLiteral("the saved connections cannot be decrypted");
-        return {};
-    }
-    out.resize(total);
-    return out;
 }
 
 QString rdpConfigPath()
@@ -388,7 +256,7 @@ bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QS
             *error = info.absolutePath();
         return false;
     }
-    const QByteArray body = encryptBody(connectionsToJson(list), error);
+    const QByteArray body = encryptSecret(connectionsToJson(list), error);
     if (body.isEmpty())
         return false;
     // Write beside the target and rename, so a crash cannot leave a half file.
@@ -414,8 +282,8 @@ QVector<RdpConnection> loadConnections(const QString &path)
     if (!file.open(QIODevice::ReadOnly))
         return {};
     const QByteArray raw = file.readAll();
-    if (raw.startsWith(kCryptoMagic))
-        return connectionsFromJson(decryptBody(raw, nullptr));
+    if (raw.startsWith(secretMagic()))
+        return connectionsFromJson(decryptSecret(raw, nullptr));
     // Pre-encryption files were plain JSON; read them once so the next save
     // re-encrypts them.
     return connectionsFromJson(raw);
