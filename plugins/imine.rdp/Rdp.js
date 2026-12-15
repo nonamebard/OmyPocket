@@ -108,6 +108,18 @@ function needsTerminal(conn) {
   return !conn.password
 }
 
+// "host" -> "host:3389"; "host:port" and "[addr]:port" are left as they are.
+// Used to name the server (with its default port) in messages.
+function serverWithPort(conn) {
+  var s = trim(conn && conn.server)
+  if (!s) return s
+  if (s.charAt(0) === "[") {
+    var close = s.indexOf("]")
+    if (close >= 0) return s.charAt(close + 1) === ":" ? s : s + ":3389"
+  }
+  return s.indexOf(":") >= 0 ? s : s + ":3389"
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     blank: blank,
@@ -118,6 +130,7 @@ if (typeof module !== "undefined") {
     parseConnections: parseConnections,
     serializeConnections: serializeConnections,
     buildArgs: buildArgs,
-    needsTerminal: needsTerminal
+    needsTerminal: needsTerminal,
+    serverWithPort: serverWithPort
   }
 }

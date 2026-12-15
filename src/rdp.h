@@ -1,9 +1,11 @@
 #pragma once
 
+#include <QByteArray>
 #include <QObject>
 #include <QProcess>
 #include <QString>
 #include <QStringList>
+#include <QTcpSocket>
 #include <QTimer>
 #include <QVariantList>
 #include <QVector>
@@ -39,11 +41,19 @@ bool validRdpGeometry(const QString &geometry);
 RdpConnection normalizeConnection(const RdpConnection &raw);
 QStringList freerdpArguments(const RdpConnection &connection);
 
-// The saved connections list lives beside phone.json, so the two pages each
-// own their file and a bad one cannot break the other.
+// Splits "host", "host:port", or "[addr]:port" into the host (brackets
+// stripped) and the port, defaulting to 3389. Returns false for an empty host.
+bool splitRdpServer(const QString &server, QString *host, int *port);
+
+// The saved connections are one encrypted file shared by the app and the bar
+// plugin, in the Omarchy shell's settings directory. The app owns the key
+// (derived from the machine id) and encrypts with AES-256-GCM.
 QString rdpConfigPath();
 bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QString *error);
 QVector<RdpConnection> loadConnections(const QString &path);
+QByteArray connectionsToJson(const QVector<RdpConnection> &list);
+QVector<RdpConnection> connectionsFromJson(const QByteArray &body);
+void migrateLegacyRdpConfig();
 
 // Opens FreeRDP for one connection. A password is passed on the command line
 // and the client opens straight away; an empty password makes it prompt,
@@ -61,6 +71,7 @@ QString rdpBarPluginTargetDir();
 struct RdpTools {
     QString freerdp;    // empty = resolve from PATH (honouring OMYPOCKET_FREERDP)
     std::function<bool(const RdpConnection &, QString *)> launch;
+    std::function<bool(const QString &host, int port)> tcp; // port probe stand-in
 };
 
 class Rdp : public QObject {
@@ -131,6 +142,7 @@ private:
     void persist();
     void setState(const QString &state);
     QString resolvedFreerdp() const;
+    void launchConnection(const RdpConnection &connection, const QString &freerdp);
 
     QString m_configPath;
     RdpTools m_tools;
@@ -144,4 +156,13 @@ private:
     bool m_installing = false;
     QProcess m_install;
     QTimer m_installTimeout;
+    // Pre-flight port probe so a closed port is reported in the GUI instead of
+    // launching FreeRDP into a silent failure.
+    QTcpSocket m_socket;
+    QTimer m_tcpTimeout;
+    RdpConnection m_pendingLaunch;
+    QString m_pendingFreerdp;
+    QString m_pendingHost;
+    int m_pendingPort = 3389;
+    bool m_tcpSettled = false;
 };

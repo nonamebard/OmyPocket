@@ -128,5 +128,8 @@
   "Could not install FreeRDP: %1": "Could not install FreeRDP: %1",
   "Could not open FreeRDP.": "Could not open FreeRDP.",
   "Could not open FreeRDP: %1": "Could not open FreeRDP: %1",
-  "Opening FreeRDP.": "Opening FreeRDP."
+  "Opening FreeRDP.": "Opening FreeRDP.",
+  "Could not read the connections.": "Could not read the connections.",
+  "Use omypocket rdp export, import, or reachable <server>.": "Use omypocket rdp export, import, or reachable <server>.",
+  "Cannot connect: port %1 on %2 is closed.": "Cannot connect: port %1 on %2 is closed."
 }

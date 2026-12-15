@@ -1,5 +1,6 @@
 #include "rdp.h"
 
+#include <QCryptographicHash>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -10,6 +11,10 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QSysInfo>
+
+#include <openssl/evp.h>
+#include <openssl/rand.h>
 
 namespace {
 QString trText(const char *source, int n = -1)
@@ -94,9 +99,175 @@ QStringList freerdpArguments(const RdpConnection &connection)
     return arguments;
 }
 
+bool splitRdpServer(const QString &server, QString *host, int *port)
+{
+    *port = 3389;
+    if (!host)
+        return false;
+    const QString value = server.trimmed();
+    if (value.isEmpty()) {
+        *host = {};
+        return false;
+    }
+    if (value.startsWith(QLatin1Char('['))) {
+        const int close = value.indexOf(QLatin1Char(']'));
+        if (close > 0) {
+            *host = value.mid(1, close - 1);
+            const QString rest = value.mid(close + 1);
+            if (rest.startsWith(QLatin1Char(':'))) {
+                const int candidate = rest.mid(1).toInt();
+                if (candidate > 0 && candidate < 65536)
+                    *port = candidate;
+            }
+        } else {
+            *host = value;
+        }
+        return true;
+    }
+    const int colon = value.indexOf(QLatin1Char(':'));
+    if (colon > 0 && colon == value.lastIndexOf(QLatin1Char(':'))) {
+        const int candidate = value.mid(colon + 1).toInt();
+        if (candidate > 0 && candidate < 65536) {
+            *host = value.left(colon);
+            *port = candidate;
+            return true;
+        }
+    }
+    *host = value;
+    return true;
+}
+
+static QString stateHome()
+{
+    const QByteArray xdg = qgetenv("XDG_STATE_HOME");
+    if (!xdg.isEmpty())
+        return QString::fromLocal8Bit(xdg);
+    return QDir::homePath() + QStringLiteral("/.local/state");
+}
+
+// ---- Encryption ---------------------------------------------------------
+//
+// The connections file holds RDP passwords, so it is encrypted at rest with
+// AES-256-GCM. The key is derived from the machine id, so the file only opens
+// on the machine that wrote it (copying it elsewhere yields nothing). This is
+// not a substitute for a passphrase-backed secret store — it protects against
+// casual reading and off-machine copying, not an attacker on the box.
+
+static const QByteArray kCryptoMagic = QByteArrayLiteral("OMPRDP01");
+static const QByteArray kCryptoAad = QByteArrayLiteral("omypocket-rdp-v1");
+
+static QByteArray deriveKey()
+{
+    QByteArray machine;
+    QFile idFile(QStringLiteral("/etc/machine-id"));
+    if (idFile.open(QIODevice::ReadOnly))
+        machine = idFile.readAll().trimmed();
+    if (machine.isEmpty())
+        machine = QSysInfo::machineUniqueId();
+    const QByteArray material = kCryptoAad + QByteArrayLiteral(":") + machine;
+    return QCryptographicHash::hash(material, QCryptographicHash::Sha256);
+}
+
+static QByteArray encryptBody(const QByteArray &plain, QString *error)
+{
+    unsigned char nonce[12];
+    if (RAND_bytes(nonce, sizeof nonce) != 1) {
+        if (error)
+            *error = QStringLiteral("the system has no random source");
+        return {};
+    }
+    const QByteArray key = deriveKey();
+    EVP_CIPHER_CTX *context = EVP_CIPHER_CTX_new();
+    if (!context) {
+        if (error)
+            *error = QStringLiteral("could not initialize encryption");
+        return {};
+    }
+    QByteArray out(plain.size() + 16, Qt::Uninitialized);
+    int written = 0;
+    int total = 0;
+    bool ok = true;
+    if (EVP_EncryptInit_ex(context, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1
+        || EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_IVLEN, 12, nullptr) != 1
+        || EVP_EncryptInit_ex(context, nullptr, nullptr,
+                              reinterpret_cast<const unsigned char *>(key.constData()), nonce) != 1
+        || EVP_EncryptUpdate(context, nullptr, &written,
+                             reinterpret_cast<const unsigned char *>(kCryptoAad.constData()), int(kCryptoAad.size())) != 1
+        || EVP_EncryptUpdate(context, reinterpret_cast<unsigned char *>(out.data()), &written,
+                             reinterpret_cast<const unsigned char *>(plain.constData()), int(plain.size())) != 1)
+        ok = false;
+    total = written;
+    if (ok && EVP_EncryptFinal_ex(context, reinterpret_cast<unsigned char *>(out.data()) + total, &written) != 1)
+        ok = false;
+    total += written;
+    if (ok && EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_GET_TAG, 16,
+                                  reinterpret_cast<unsigned char *>(out.data()) + total) != 1)
+        ok = false;
+    EVP_CIPHER_CTX_free(context);
+    if (!ok) {
+        if (error)
+            *error = QStringLiteral("could not encrypt the connections");
+        return {};
+    }
+    out.resize(total + 16);
+    QByteArray result;
+    result.reserve(kCryptoMagic.size() + 12 + out.size());
+    result.append(kCryptoMagic);
+    result.append(reinterpret_cast<const char *>(nonce), 12);
+    result.append(out);
+    return result;
+}
+
+static QByteArray decryptBody(const QByteArray &blob, QString *error)
+{
+    if (blob.size() < kCryptoMagic.size() + 12 + 16) {
+        if (error)
+            *error = QStringLiteral("the saved connections are too short");
+        return {};
+    }
+    const QByteArray key = deriveKey();
+    const unsigned char *nonce = reinterpret_cast<const unsigned char *>(blob.constData()) + kCryptoMagic.size();
+    const unsigned char *cipher = nonce + 12;
+    const int cipherLength = blob.size() - kCryptoMagic.size() - 12 - 16;
+    const unsigned char *tag = cipher + cipherLength;
+
+    EVP_CIPHER_CTX *context = EVP_CIPHER_CTX_new();
+    if (!context) {
+        if (error)
+            *error = QStringLiteral("could not initialize decryption");
+        return {};
+    }
+    QByteArray out(cipherLength, Qt::Uninitialized);
+    int written = 0;
+    int total = 0;
+    bool ok = true;
+    if (EVP_DecryptInit_ex(context, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1
+        || EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_IVLEN, 12, nullptr) != 1
+        || EVP_DecryptInit_ex(context, nullptr, nullptr,
+                              reinterpret_cast<const unsigned char *>(key.constData()), nonce) != 1
+        || EVP_DecryptUpdate(context, nullptr, &written,
+                             reinterpret_cast<const unsigned char *>(kCryptoAad.constData()), int(kCryptoAad.size())) != 1
+        || EVP_DecryptUpdate(context, reinterpret_cast<unsigned char *>(out.data()), &written, cipher, cipherLength) != 1)
+        ok = false;
+    total = written;
+    if (ok && EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_TAG, 16, const_cast<unsigned char *>(tag)) != 1)
+        ok = false;
+    if (ok && EVP_DecryptFinal_ex(context, reinterpret_cast<unsigned char *>(out.data()) + total, &written) != 1)
+        ok = false;
+    total += written;
+    EVP_CIPHER_CTX_free(context);
+    if (!ok) {
+        if (error)
+            *error = QStringLiteral("the saved connections cannot be decrypted");
+        return {};
+    }
+    out.resize(total);
+    return out;
+}
+
 QString rdpConfigPath()
 {
-    return QDir::homePath() + QStringLiteral("/.config/omypocket/rdp.json");
+    return stateHome() + QStringLiteral("/omarchy/settings/rdp.json");
 }
 
 static const char *const kPluginFiles[] = {
@@ -183,14 +354,8 @@ static RdpConnection connectionFromJson(const QJsonObject &object)
     return normalizeConnection(connection);
 }
 
-bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QString *error)
+QByteArray connectionsToJson(const QVector<RdpConnection> &list)
 {
-    const QFileInfo info(path);
-    if (!QDir().mkpath(info.absolutePath())) {
-        if (error)
-            *error = info.absolutePath();
-        return false;
-    }
     QJsonArray array;
     for (const RdpConnection &connection : list) {
         const RdpConnection clean = normalizeConnection(connection);
@@ -198,31 +363,13 @@ bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QS
             continue;
         array.append(connectionToJson(clean));
     }
-    // Write beside the target and rename, so a crash cannot leave a half file.
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (error)
-            *error = file.errorString();
-        return false;
-    }
-    const QByteArray body = QJsonDocument(array).toJson(QJsonDocument::Indented);
-    if (file.write(body) != body.size() || !file.commit()) {
-        if (error)
-            *error = file.errorString();
-        return false;
-    }
-    // Passwords are stored in plain text, so keep the file owner-only.
-    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    return true;
+    return QJsonDocument(array).toJson(QJsonDocument::Indented);
 }
 
-QVector<RdpConnection> loadConnections(const QString &path)
+QVector<RdpConnection> connectionsFromJson(const QByteArray &body)
 {
     QVector<RdpConnection> list;
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
-        return list;
-    const QJsonArray array = QJsonDocument::fromJson(file.readAll()).array();
+    const QJsonArray array = QJsonDocument::fromJson(body).array();
     for (const QJsonValue &value : array) {
         if (!value.isObject())
             continue;
@@ -231,6 +378,62 @@ QVector<RdpConnection> loadConnections(const QString &path)
             list.append(connection);
     }
     return list;
+}
+
+bool saveConnections(const QString &path, const QVector<RdpConnection> &list, QString *error)
+{
+    const QFileInfo info(path);
+    if (!QDir().mkpath(info.absolutePath())) {
+        if (error)
+            *error = info.absolutePath();
+        return false;
+    }
+    const QByteArray body = encryptBody(connectionsToJson(list), error);
+    if (body.isEmpty())
+        return false;
+    // Write beside the target and rename, so a crash cannot leave a half file.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (error)
+            *error = file.errorString();
+        return false;
+    }
+    if (file.write(body) != body.size() || !file.commit()) {
+        if (error)
+            *error = file.errorString();
+        return false;
+    }
+    // The file holds passwords, so keep it owner-only.
+    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return true;
+}
+
+QVector<RdpConnection> loadConnections(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray raw = file.readAll();
+    if (raw.startsWith(kCryptoMagic))
+        return connectionsFromJson(decryptBody(raw, nullptr));
+    // Pre-encryption files were plain JSON; read them once so the next save
+    // re-encrypts them.
+    return connectionsFromJson(raw);
+}
+
+void migrateLegacyRdpConfig()
+{
+    const QString shared = rdpConfigPath();
+    if (QFile::exists(shared))
+        return;
+    const QString legacy = QDir::homePath() + QStringLiteral("/.config/omypocket/rdp.json");
+    if (!QFile::exists(legacy))
+        return;
+    QFile in(legacy);
+    if (!in.open(QIODevice::ReadOnly))
+        return;
+    // Save (encrypted) to the shared location; the legacy file stays behind.
+    saveConnections(shared, connectionsFromJson(in.readAll()), nullptr);
 }
 
 bool launchFreerdp(const RdpConnection &connection, const QString &freerdp, QString *error)
@@ -278,6 +481,37 @@ Rdp::Rdp(const QString &configPath, RdpTools tools, bool probe, QObject *parent)
     : QObject(parent), m_configPath(configPath), m_tools(std::move(tools)), m_probe(probe)
 {
     m_connections = loadConnections(configPath);
+
+    // Pre-flight port probe: report a closed port in the GUI instead of
+    // launching FreeRDP into a silent failure.
+    m_tcpTimeout.setSingleShot(true);
+    m_tcpTimeout.setInterval(1500);
+    connect(&m_socket, &QTcpSocket::connected, this, [this] {
+        if (m_tcpSettled)
+            return;
+        m_tcpSettled = true;
+        m_tcpTimeout.stop();
+        m_socket.abort();
+        launchConnection(m_pendingLaunch, m_pendingFreerdp);
+    });
+    connect(&m_socket, &QTcpSocket::errorOccurred, this, [this] {
+        if (m_tcpSettled)
+            return;
+        m_tcpSettled = true;
+        m_tcpTimeout.stop();
+        m_error = trText("Cannot connect: port %1 on %2 is closed.").arg(m_pendingPort).arg(m_pendingHost);
+        m_notice.clear();
+        emit messageChanged();
+    });
+    connect(&m_tcpTimeout, &QTimer::timeout, this, [this] {
+        if (m_tcpSettled)
+            return;
+        m_tcpSettled = true;
+        m_socket.abort();
+        m_error = trText("Cannot connect: port %1 on %2 is closed.").arg(m_pendingPort).arg(m_pendingHost);
+        m_notice.clear();
+        emit messageChanged();
+    });
 
     m_installTimeout.setSingleShot(true);
     m_installTimeout.setInterval(300000); // five minutes; pacman can be slow
@@ -538,9 +772,44 @@ void Rdp::connectNow()
         emit messageChanged();
         return;
     }
+
+    QString host;
+    int port = 3389;
+    if (!splitRdpServer(clean.server, &host, &port)) {
+        m_error = trText("Set the server address.");
+        m_notice.clear();
+        emit messageChanged();
+        return;
+    }
+
+    // Test stand-in: the port probe is this synchronous call.
+    if (m_tools.tcp) {
+        if (!m_tools.tcp(host, port)) {
+            m_error = trText("Cannot connect: port %1 on %2 is closed.").arg(port).arg(host);
+            m_notice.clear();
+            emit messageChanged();
+            return;
+        }
+        launchConnection(clean, freerdp);
+        return;
+    }
+
+    // Real path: probe the port without blocking the GUI, then launch.
+    m_pendingLaunch = clean;
+    m_pendingFreerdp = freerdp;
+    m_pendingHost = host;
+    m_pendingPort = port;
+    m_tcpSettled = false;
+    m_socket.abort();
+    m_socket.connectToHost(host, quint16(port));
+    m_tcpTimeout.start();
+}
+
+void Rdp::launchConnection(const RdpConnection &connection, const QString &freerdp)
+{
     QString detail;
-    const bool ok = m_tools.launch ? m_tools.launch(clean, &detail)
-                                   : launchFreerdp(clean, freerdp, &detail);
+    const bool ok = m_tools.launch ? m_tools.launch(connection, &detail)
+                                   : launchFreerdp(connection, freerdp, &detail);
     if (!ok) {
         m_error = detail.isEmpty() ? trText("Could not open FreeRDP.")
                                    : trText("Could not open FreeRDP: %1").arg(detail);

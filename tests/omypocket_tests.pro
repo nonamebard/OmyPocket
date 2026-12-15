@@ -2,6 +2,7 @@ QT += core gui qml quick quickcontrols2 network dbus testlib
 CONFIG += c++17 testcase
 TARGET = omypocket_tests
 TEMPLATE = app
+LIBS += -lcrypto
 
 INCLUDEPATH += ../src
 

@@ -12,12 +12,9 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  // Saved connections live in the shell's shared settings directory so they
-  // survive a plugin reinstall and never mix with plugin code.
-  readonly property string configDir:
-    (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
-    + "/omarchy/settings"
-  readonly property string configPath: configDir + "/rdp.json"
+  // The saved connections are one encrypted file owned by the OmyPocket app;
+  // the plugin reaches it through the app's CLI, so it never needs the key
+  // and passwords never sit in a plain file.
 
   property var connections: []
 
@@ -32,6 +29,8 @@ BarWidget {
   property string draftKeyboard: ""
   property bool passwordRevealed: false
   property bool connectAttempted: false
+  property string connectError: ""
+  property var pendingConnect: null
 
   property bool popupOpen: false
   property bool formOpen: false
@@ -41,19 +40,52 @@ BarWidget {
 
   function close() { popupOpen = false }
 
-  FileView {
-    id: connFile
-    path: root.configPath
-    watchChanges: true
-    atomicWrites: true
-    printErrors: false
-    onLoaded: root.connections = Rdp.parseConnections(text())
-    onLoadFailed: root.connections = []
-    onFileChanged: reload()
-  }
+  function reloadConnections() { exportProc.running = true }
 
   function writeConnections() {
-    connFile.setText(Rdp.serializeConnections(connections))
+    importProc.payload = Rdp.serializeConnections(connections)
+    importProc.stdinEnabled = true
+    importProc.running = true
+  }
+
+  // Read the encrypted connections through the app CLI (JSON on stdout).
+  Process {
+    id: exportProc
+    command: ["omypocket", "rdp", "export"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root.connections = Rdp.parseConnections(text || "")
+      }
+    }
+  }
+
+  // Write them back the same way; JSON goes over stdin so passwords stay out
+  // of argv (and out of the process list).
+  Process {
+    id: importProc
+    command: ["omypocket", "rdp", "import"]
+    property string payload: ""
+    stdinEnabled: false
+    onStarted: {
+      if (stdinEnabled) {
+        write(payload)
+        stdinEnabled = false
+      }
+    }
+  }
+
+  // Pre-flight: check the RDP port answers before launching FreeRDP, so a
+  // closed port is reported in the form instead of failing silently.
+  Process {
+    id: reachableProc
+    onExited: function(exitCode, exitStatus) {
+      if (exitCode === 0) {
+        root.launchConn(root.pendingConnect)
+      } else {
+        root.connectError = strings.t("error.connect").arg(Rdp.serverWithPort(root.pendingConnect))
+      }
+    }
   }
 
   function currentDraft() {
@@ -71,15 +103,22 @@ BarWidget {
 
   function serverOk() { return Rdp.isValidServer(draftServer) }
 
-  function connectConn(conn) {
-    var c = Rdp.normalizeConn(conn)
-    if (!Rdp.isValidConn(c)) return
+  function launchConn(c) {
     var argv = Rdp.buildArgs(c)
     // Without a password, FreeRDP prompts for it on the terminal.
     if (Rdp.needsTerminal(c))
       argv = ["omarchy", "launch", "terminal", "--"].concat(argv)
     Util.execArgv(argv)
     popupOpen = false
+  }
+
+  function connectConn(conn) {
+    var c = Rdp.normalizeConn(conn)
+    if (!Rdp.isValidConn(c)) return
+    connectError = ""
+    pendingConnect = c
+    reachableProc.command = ["omypocket", "rdp", "reachable", c.server]
+    reachableProc.running = true
   }
 
   function connectDraft() {
@@ -120,6 +159,7 @@ BarWidget {
     draftKeyboard = c.keyboard
     passwordRevealed = false
     connectAttempted = false
+    connectError = ""
     formOpen = true
   }
 
@@ -129,7 +169,7 @@ BarWidget {
   }
 
   Component.onCompleted: {
-    Util.execArgv(["mkdir", "-p", configDir])
+    reloadConnections()
   }
 
   // Bar icon: a monitor with "RDP" inside, wider than a normal glyph slot so
@@ -253,6 +293,17 @@ BarWidget {
           font.pixelSize: Style.font.caption
           anchors.verticalCenter: parent.verticalCenter
         }
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        visible: root.connectError !== ""
+        text: root.connectError
+        color: Commons.Color.urgent
+        font.family: Style.font.family
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+        width: parent.width
       }
 
       Loader {

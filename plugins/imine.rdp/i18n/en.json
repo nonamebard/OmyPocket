@@ -19,7 +19,7 @@
   "field.domain.placeholder": "optional",
   "field.password": "Password",
   "field.password.placeholder": "leave empty to be prompted",
-  "field.password.note": "Stored in plain text on this machine",
+  "field.password.note": "Stored encrypted on this machine",
   "field.password.show": "Show",
   "field.password.hide": "Hide",
   "field.geometry": "Resolution",
@@ -28,5 +28,6 @@
   "field.keyboard.placeholder": "e.g. en-us",
   "field.fullscreen": "Full screen",
   "field.fullscreen.description": "Overrides the resolution",
-  "error.server": "Enter a valid server, for example 192.168.1.10 or myhost:3389"
+  "error.server": "Enter a valid server, for example 192.168.1.10 or myhost:3389",
+  "error.connect": "Cannot connect: %1 is closed."
 }

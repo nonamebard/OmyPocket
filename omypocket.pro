@@ -1,4 +1,5 @@
 QT += core gui qml quick quickcontrols2 network dbus svg
+LIBS += -lcrypto
 
 CONFIG += c++17 release
 TARGET = omypocket
