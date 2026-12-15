@@ -10,7 +10,7 @@
 
 #include <functional>
 
-// One saved RDP (rdesktop) connection. Empty name means "not named yet"; the
+// One saved RDP connection. Empty name means "not named yet"; the
 // server is the only field that must be set before connecting.
 struct RdpConnection {
     QString name;
@@ -18,7 +18,7 @@ struct RdpConnection {
     QString username;
     QString domain;
     QString password;
-    QString geometry;   // WxH; empty leaves rdesktop's default
+    QString geometry;   // WxH; empty leaves FreeRDP's default
     bool fullscreen = false;
     QString keyboard;
 
@@ -32,7 +32,7 @@ struct RdpConnection {
 
 // FreeRDP's presence: checking, ready, missing. The client is FreeRDP
 // (xfreerdp3/wlfreerdp3), which speaks the NLA/CredSSP authentication that
-// rdesktop never gained and modern servers require.
+// modern servers require.
 QString findFreerdp();
 bool validRdpServer(const QString &server);
 bool validRdpGeometry(const QString &geometry);
