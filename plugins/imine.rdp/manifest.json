@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "imine.rdp",
   "name": "Remote Desktop",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "imine",
   "description": "GUI launcher for FreeRDP RDP connections",
   "kinds": ["bar-widget"],

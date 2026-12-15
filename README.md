@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml/badge.svg)](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml)
 
-OmyPocket v1.2.2a — built for Omarchians with Care.
+OmyPocket v2.0.0a — built for Omarchians with Care.
 
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
@@ -42,18 +42,26 @@ The Mstsc tab opens a Windows remote desktop with FreeRDP. Enter the server (a h
 
 When FreeRDP is not installed, the tab says so and offers to install it through `pkexec`. Saved connections live in `~/.local/state/omarchy/settings/rdp.json`, AES-256-GCM encrypted with a key derived from the machine id and shared with the bar plugin.
 
+## VNC
+
+The VNC tab opens a remote desktop over VNC with TigerVNC's `vncviewer`. Enter the server (a host, or `host:port`; the default is port 5900), a password, and an optional window size. Leave the password empty and the viewer asks for it. Press Space to connect.
+
+The tab also has **Import certificate** and **Export certificate** buttons: import a TLS CA certificate (`.pem`/`.crt`) into `~/.config/omypocket/certs` to verify the server, and export one back out. Pick an imported certificate in the connection's Certificate field to pass it to the viewer (`-X509CA`).
+
+When TigerVNC is not installed, the tab says so and offers to install it. Saved connections live in `~/.local/state/omarchy/settings/vnc.json`, encrypted and shared with the bar plugin the same way.
+
 ## Remote Desktop bar plugin
 
-OmyPocket also ships the `imine.rdp` Omarchy bar plugin, the same launcher as a bar widget. On first run it copies the plugin into `~/.config/omarchy/plugins/imine.rdp` (and updates it when OmyPocket upgrades), so the bar gains a Remote Desktop widget: left-click lists saved connections, right-click opens a new one. The plugin source lives in `plugins/imine.rdp/`.
+OmyPocket also ships the `imine.rdp` Omarchy bar plugin, the same launcher as a bar widget. On first run it copies the plugin into `~/.config/omarchy/plugins/imine.rdp` (and updates it when OmyPocket upgrades), so the bar gains a Remote Desktop widget: left-click lists saved connections, right-click opens a new one, and an RDP/VNC switch shows either protocol's connections. The plugin source lives in `plugins/imine.rdp/`.
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
-| Space | Connect the fastest way (ADB) or the connection (Mstsc) |
+| Space | Connect the fastest way (ADB) or the connection (Mstsc/VNC) |
 | U | Connect over USB |
 | W | Connect over Wi-Fi |
-| S | Save the connection (Mstsc) |
+| S | Save the connection (Mstsc/VNC) |
 | R | Check again |
 | C | Copy the command |
 | E | Edit the phone |
@@ -85,9 +93,9 @@ omypocket skill [install]
 
 | System | Package manager | What it installs |
 | --- | --- | --- |
-| Arch, Omarchy | `pacman` | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp`, `iproute2`, `iputils`. `--from-source` also installs `base-devel` and builds with `makepkg -si --needed`. |
-| Debian, Ubuntu | `apt-get` | Qt 6 libraries and QML modules (including `qml6-module-qtqml-workerscript`, which the window needs and Debian splits out of Qt Quick), `openssh-client`, `adb`, `network-manager`, `pkexec`, `iproute2`, `iputils-ping`, `xdg-terminal-exec`, `freerdp2-x11`. `--from-source` also installs `build-essential`, `qmake6`, and the Qt 6 dev packages, then runs `./bin/build`. |
-| Fedora | `dnf` | `qt6-qtbase`, `qt6-qtdeclarative`, `qt6-qtsvg`, `qt6-qtwayland`, `openssh-clients`, `android-tools`, `NetworkManager`, `polkit`, `iproute`, `iputils`, `xdg-terminal-exec`, `freerdp`. `--from-source` also installs the Qt 6 devel packages and a compiler. |
+| Arch, Omarchy | `pacman` | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp`, `tigervnc`, `iproute2`, `iputils`. `--from-source` also installs `base-devel` and builds with `makepkg -si --needed`. |
+| Debian, Ubuntu | `apt-get` | Qt 6 libraries and QML modules (including `qml6-module-qtqml-workerscript`, which the window needs and Debian splits out of Qt Quick), `openssh-client`, `adb`, `network-manager`, `pkexec`, `iproute2`, `iputils-ping`, `xdg-terminal-exec`, `freerdp2-x11`, `tigervnc-viewer`. `--from-source` also installs `build-essential`, `qmake6`, and the Qt 6 dev packages, then runs `./bin/build`. |
+| Fedora | `dnf` | `qt6-qtbase`, `qt6-qtdeclarative`, `qt6-qtsvg`, `qt6-qtwayland`, `openssh-clients`, `android-tools`, `NetworkManager`, `polkit`, `iproute`, `iputils`, `xdg-terminal-exec`, `freerdp`, `tigervnc`. `--from-source` also installs the Qt 6 devel packages and a compiler. |
 
 The default is the latest GitHub release binary (`omypocket-linux-x86_64` or `omypocket-linux-aarch64`), plus `omypocket.desktop` and `omypocket.svg` under the prefix (`/usr/local` unless you pass `--prefix`). On Arch and Omarchy, `--from-source` installs the package with `makepkg`, which puts the same files under `/usr`.
 
@@ -119,7 +127,7 @@ The published binary is linked against Qt 6 on Arch. If it does not start on Deb
 
 | | Packages |
 | --- | --- |
-| depends | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp` |
+| depends | `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland`, `openssh`, `xdg-terminal-exec`, `android-tools`, `networkmanager`, `polkit`, `freerdp`, `tigervnc` |
 | makedepends | `gcc`, `make`, `qt6-base`, `qt6-declarative`, `qt6-svg` (`qmake6` comes from `qt6-base`) |
 | optdepends | `iproute2` (live address without NetworkManager), `iputils` (ping), `foot` (SSH session on Hyprland) |
 

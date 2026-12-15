@@ -171,6 +171,7 @@ collect_packages() {
       add_pkg networkmanager
       add_pkg polkit
       add_pkg freerdp
+      add_pkg tigervnc
       add_pkg iproute2
       add_pkg iputils
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
@@ -204,6 +205,7 @@ collect_packages() {
       add_pkg iputils-ping
       add_pkg xdg-terminal-exec
       add_pkg freerdp3-x11 freerdp2-x11
+      add_pkg tigervnc-viewer
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
         add_pkg build-essential
         add_pkg qt6-base-dev
@@ -226,6 +228,7 @@ collect_packages() {
       add_pkg iputils
       add_pkg xdg-terminal-exec
       add_pkg freerdp
+      add_pkg tigervnc
       if [[ "$FROM_SOURCE" -eq 1 ]]; then
         add_pkg gcc
         add_pkg gcc-c++
