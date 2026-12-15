@@ -476,6 +476,46 @@ private slots:
         QVERIFY(launched.server.isEmpty());
     }
 
+    void rdpBarPluginInstallsAndUpdates()
+    {
+        QTemporaryDir src;
+        QDir source(src.path());
+        QVERIFY(source.mkpath(QStringLiteral("i18n")));
+        auto write = [&](const QString &relative, const QByteArray &data) {
+            QFile file(src.path() + QLatin1Char('/') + relative);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write(data), qint64(data.size()));
+        };
+        write(QStringLiteral("manifest.json"), QByteArrayLiteral("{\"version\":\"2.0.0\"}"));
+        write(QStringLiteral("BarWidget.qml"), QByteArrayLiteral("// one"));
+        write(QStringLiteral("Rdp.js"), QByteArrayLiteral("// one"));
+        write(QStringLiteral("i18n/en.json"), QByteArrayLiteral("{}"));
+
+        QString error;
+        const QString target = src.path() + QStringLiteral("/imine.rdp");
+        QVERIFY(installRdpBarPlugin(src.path(), target, &error));
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(QFile::exists(target + QStringLiteral("/Rdp.js")));
+        QVERIFY(QFile::exists(target + QStringLiteral("/i18n/en.json")));
+
+        // Same version -> no-op.
+        QVERIFY(installRdpBarPlugin(src.path(), target, &error));
+
+        // Bumped version -> files are re-copied.
+        write(QStringLiteral("manifest.json"), QByteArrayLiteral("{\"version\":\"2.1.0\"}"));
+        write(QStringLiteral("Rdp.js"), QByteArrayLiteral("// two"));
+        QVERIFY(installRdpBarPlugin(src.path(), target, &error));
+        QFile copied(target + QStringLiteral("/Rdp.js"));
+        QVERIFY(copied.open(QIODevice::ReadOnly));
+        QCOMPARE(copied.readAll(), QByteArrayLiteral("// two"));
+
+        // Missing bundled manifest -> reports an error, copies nothing.
+        QVERIFY(source.mkpath(QStringLiteral("empty")));
+        const QString empty = src.path() + QStringLiteral("/empty");
+        QVERIFY(!installRdpBarPlugin(empty, target, &error));
+        QVERIFY(!error.isEmpty());
+    }
+
     void defaultGatewayUsesLittleEndianAndTheLowestMetric()
     {
         const QString table =

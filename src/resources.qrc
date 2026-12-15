@@ -62,5 +62,9 @@
         <file alias="i18n/et.json">i18n/et.json</file>
         <file alias="i18n/lv.json">i18n/lv.json</file>
         <file alias="i18n/pt-BR.json">i18n/pt-BR.json</file>
+        <file alias="plugins/imine.rdp/manifest.json">../plugins/imine.rdp/manifest.json</file>
+        <file alias="plugins/imine.rdp/BarWidget.qml">../plugins/imine.rdp/BarWidget.qml</file>
+        <file alias="plugins/imine.rdp/Rdp.js">../plugins/imine.rdp/Rdp.js</file>
+        <file alias="plugins/imine.rdp/i18n/en.json">../plugins/imine.rdp/i18n/en.json</file>
     </qresource>
 </RCC>

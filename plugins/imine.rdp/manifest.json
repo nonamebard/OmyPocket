@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "imine.rdp",
+  "name": "Remote Desktop",
+  "version": "2.0.0",
+  "author": "imine",
+  "description": "GUI launcher for FreeRDP RDP connections",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Remote Desktop",
+    "description": "Save and launch FreeRDP RDP connections from the bar",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

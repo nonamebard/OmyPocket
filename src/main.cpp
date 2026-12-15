@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
         QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-        QGuiApplication::setApplicationVersion(QStringLiteral("1.0.1a"));
+        QGuiApplication::setApplicationVersion(QStringLiteral("1.1.1a"));
         Translator translator;
         app.installTranslator(&translator);
         return runCli(arguments);
@@ -85,6 +85,11 @@ int main(int argc, char *argv[])
     Backend backend(phoneConfigPath());
     Link link;
     Rdp rdp(rdpConfigPath());
+    // Make the bundled Omarchy bar plugin available. Ignore failure silently:
+    // the app still works without the bar launcher.
+    QString pluginError;
+    if (!installRdpBarPlugin(QStringLiteral(":/plugins/imine.rdp"), rdpBarPluginTargetDir(), &pluginError))
+        qWarning("could not install the RDP bar plugin: %s", qPrintable(pluginError));
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

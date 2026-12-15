@@ -99,6 +99,64 @@ QString rdpConfigPath()
     return QDir::homePath() + QStringLiteral("/.config/omypocket/rdp.json");
 }
 
+static const char *const kPluginFiles[] = {
+    "manifest.json",
+    "BarWidget.qml",
+    "Rdp.js",
+    "i18n/en.json",
+};
+
+static QString manifestVersion(const QString &dir)
+{
+    QFile file(dir + QStringLiteral("/manifest.json"));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject object = QJsonDocument::fromJson(file.readAll()).object();
+    return object.value(QStringLiteral("version")).toString();
+}
+
+QString rdpBarPluginTargetDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+        + QStringLiteral("/omarchy/plugins/imine.rdp");
+}
+
+bool installRdpBarPlugin(const QString &source, const QString &targetDir, QString *error)
+{
+    const QString bundledVersion = manifestVersion(source);
+    if (bundledVersion.isEmpty()) {
+        if (error)
+            *error = QStringLiteral("bundled plugin manifest is missing");
+        return false;
+    }
+
+    // Already at the bundled version -> nothing to copy.
+    if (manifestVersion(targetDir) == bundledVersion)
+        return true;
+
+    for (const char *name : kPluginFiles) {
+        const QString to = targetDir + QStringLiteral("/") + QString::fromLatin1(name);
+        QFile in(source + QStringLiteral("/") + QString::fromLatin1(name));
+        if (!in.open(QIODevice::ReadOnly)) {
+            if (error)
+                *error = in.fileName();
+            return false;
+        }
+        if (!QDir().mkpath(QFileInfo(to).absolutePath())) {
+            if (error)
+                *error = QFileInfo(to).absolutePath();
+            return false;
+        }
+        QSaveFile out(to);
+        if (!out.open(QIODevice::WriteOnly) || out.write(in.readAll()) < 0 || !out.commit()) {
+            if (error)
+                *error = to;
+            return false;
+        }
+    }
+    return true;
+}
+
 static QJsonObject connectionToJson(const RdpConnection &connection)
 {
     return {{QStringLiteral("name"), connection.name},
