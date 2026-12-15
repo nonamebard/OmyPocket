@@ -50,6 +50,13 @@ QVector<RdpConnection> loadConnections(const QString &path);
 // which needs a terminal, so it is opened through one.
 bool launchFreerdp(const RdpConnection &connection, const QString &freerdp, QString *error);
 
+// Installs the bundled imine.rdp bar plugin into the user's Omarchy plugin
+// directory so the bar shows an RDP launcher. No-op when the installed copy is
+// already at the bundled version. `source` is a directory (a qrc prefix or a
+// filesystem path) holding the plugin's files.
+bool installRdpBarPlugin(const QString &source, const QString &targetDir, QString *error);
+QString rdpBarPluginTargetDir();
+
 // Test stand-ins. The real app leaves these empty and uses the system.
 struct RdpTools {
     QString freerdp;    // empty = resolve from PATH (honouring OMYPOCKET_FREERDP)

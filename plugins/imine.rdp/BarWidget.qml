@@ -1,0 +1,594 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Rdp.js" as Rdp
+
+BarWidget {
+  id: root
+  moduleName: "imine.rdp"
+  implicitWidth: button.implicitWidth
+  implicitHeight: button.implicitHeight
+
+  // Saved connections live in the shell's shared settings directory so they
+  // survive a plugin reinstall and never mix with plugin code.
+  readonly property string configDir:
+    (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
+    + "/omarchy/settings"
+  readonly property string configPath: configDir + "/rdp.json"
+
+  property var connections: []
+
+  // The connection being edited in the form.
+  property string draftName: ""
+  property string draftServer: ""
+  property string draftUsername: ""
+  property string draftDomain: ""
+  property string draftPassword: ""
+  property string draftGeometry: ""
+  property bool draftFullscreen: false
+  property string draftKeyboard: ""
+  property bool passwordRevealed: false
+  property bool connectAttempted: false
+
+  property bool popupOpen: false
+  property bool formOpen: false
+  property int editingIndex: -1
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  function close() { popupOpen = false }
+
+  FileView {
+    id: connFile
+    path: root.configPath
+    watchChanges: true
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.connections = Rdp.parseConnections(text())
+    onLoadFailed: root.connections = []
+    onFileChanged: reload()
+  }
+
+  function writeConnections() {
+    connFile.setText(Rdp.serializeConnections(connections))
+  }
+
+  function currentDraft() {
+    return {
+      name: draftName,
+      server: draftServer,
+      username: draftUsername,
+      domain: draftDomain,
+      password: draftPassword,
+      geometry: draftGeometry,
+      fullscreen: draftFullscreen,
+      keyboard: draftKeyboard
+    }
+  }
+
+  function serverOk() { return Rdp.isValidServer(draftServer) }
+
+  function connectConn(conn) {
+    var c = Rdp.normalizeConn(conn)
+    if (!Rdp.isValidConn(c)) return
+    var argv = Rdp.buildArgs(c)
+    // Without a password, FreeRDP prompts for it on the terminal.
+    if (Rdp.needsTerminal(c))
+      argv = ["omarchy", "launch", "terminal", "--"].concat(argv)
+    Util.execArgv(argv)
+    popupOpen = false
+  }
+
+  function connectDraft() {
+    connectAttempted = true
+    if (!serverOk()) return
+    connectConn(currentDraft())
+  }
+
+  function saveDraft() {
+    var c = Rdp.normalizeConn(currentDraft())
+    if (!Rdp.isValidConn(c)) return
+    var list = connections.slice()
+    if (editingIndex >= 0 && editingIndex < list.length) list[editingIndex] = c
+    else list.push(c)
+    connections = list
+    writeConnections()
+    showList()
+  }
+
+  function deleteConn(index) {
+    if (index < 0 || index >= connections.length) return
+    var list = connections.slice()
+    list.splice(index, 1)
+    connections = list
+    writeConnections()
+  }
+
+  function openForm(index) {
+    editingIndex = index
+    var c = (index >= 0 && index < connections.length) ? connections[index] : Rdp.blank()
+    draftName = c.name
+    draftServer = c.server
+    draftUsername = c.username
+    draftDomain = c.domain
+    draftPassword = c.password
+    draftGeometry = c.geometry
+    draftFullscreen = c.fullscreen
+    draftKeyboard = c.keyboard
+    passwordRevealed = false
+    connectAttempted = false
+    formOpen = true
+  }
+
+  function showList() {
+    formOpen = false
+    editingIndex = -1
+  }
+
+  Component.onCompleted: {
+    Util.execArgv(["mkdir", "-p", configDir])
+  }
+
+  // Bar icon: a monitor with "RDP" inside, wider than a normal glyph slot so
+  // the letters stay readable.
+  Item {
+    id: button
+    readonly property color fg: root.bar ? root.bar.barForeground : Commons.Color.foreground
+    property bool down: false
+
+    implicitWidth: Math.round(root.barSize * 0.85)
+    implicitHeight: root.barSize
+
+    // Held down, the icon gives a little.
+    scale: down ? 0.92 : 1
+    transformOrigin: Item.Center
+    Behavior on scale {
+      NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+    }
+
+    Item {
+      id: gfx
+      anchors.centerIn: parent
+      width: screen.width
+      height: screen.height + stand.height + base.height
+
+      Rectangle {
+        id: screen
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.round(root.barSize * 0.78)
+        height: Math.round(root.barSize * 0.46)
+        radius: Math.max(1, Math.round(root.barSize * 0.08))
+        color: "transparent"
+        border.width: Math.max(1, Math.round(root.barSize * 0.05))
+        border.color: button.fg
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "RDP"
+        anchors.centerIn: screen
+        color: button.fg
+        font.family: root.bar ? root.bar.fontFamily : Style.font.family
+        font.pixelSize: Math.round(root.barSize * 0.29)
+        font.bold: true
+      }
+
+      Rectangle {
+        id: stand
+        anchors.top: screen.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(1, Math.round(root.barSize * 0.06))
+        height: Math.max(1, Math.round(root.barSize * 0.1))
+        color: button.fg
+      }
+
+      Rectangle {
+        id: base
+        anchors.top: stand.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.round(root.barSize * 0.34)
+        height: Math.max(1, Math.round(root.barSize * 0.05))
+        radius: Math.max(1, Math.round(root.barSize * 0.03))
+        color: button.fg
+      }
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+      onEntered: if (root.bar) root.bar.showTooltip(button, strings.t("widget.tooltip"))
+      onExited: if (root.bar) root.bar.hideTooltip(button)
+      onPressed: button.down = true
+      onReleased: button.down = false
+      onCanceled: button.down = false
+      onClicked: function(mouse) {
+        if (mouse.button === Qt.RightButton) {
+          openForm(-1)
+          popupOpen = true
+        } else {
+          popupOpen = !popupOpen
+          if (popupOpen) showList()
+        }
+      }
+    }
+  }
+
+  PopupCard {
+    id: popup
+    anchorItem: root
+    bar: root.bar
+    owner: root
+    open: root.popupOpen
+    contentWidth: popup.fittedContentWidth(Style.space(340))
+    contentHeight: popup.fittedContentHeight(cardColumn.implicitHeight)
+
+    Column {
+      id: cardColumn
+      width: parent.width
+      spacing: Style.space(8)
+
+      Row {
+        width: parent.width
+        spacing: Style.space(6)
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("panel.title")
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.subtitle
+          font.bold: true
+        }
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("panel.subtitle")
+          color: Qt.darker(Commons.Color.popups.text, 1.6)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          anchors.verticalCenter: parent.verticalCenter
+        }
+      }
+
+      Loader {
+        id: body
+        width: parent.width
+        sourceComponent: root.formOpen ? formComponent : listComponent
+      }
+    }
+  }
+
+  Component {
+    id: listComponent
+    Column {
+      width: parent.width
+      spacing: Style.space(6)
+
+      Text {
+        width: parent.width
+        visible: root.connections.length === 0
+        textFormat: Text.PlainText
+        text: strings.t("list.empty")
+        color: Qt.darker(Commons.Color.popups.text, 1.5)
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        wrapMode: Text.WordWrap
+      }
+
+      Repeater {
+        model: root.connections
+        delegate: Item {
+          required property var modelData
+          required property int index
+          width: parent.width
+          height: Math.max(nameCol.implicitHeight, buttonsRow.implicitHeight) + Style.space(8)
+
+          Column {
+            id: nameCol
+            anchors.left: parent.left
+            anchors.right: buttonsRow.left
+            anchors.rightMargin: Style.space(6)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(2)
+
+            Text {
+              textFormat: Text.PlainText
+              text: modelData.name !== "" ? modelData.name : modelData.server
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: modelData.name !== ""
+              elide: Text.ElideRight
+              width: parent.width
+            }
+            Text {
+              textFormat: Text.PlainText
+              visible: modelData.name !== "" || modelData.username !== ""
+              text: modelData.username !== ""
+                ? modelData.username + "@" + modelData.server
+                : modelData.server
+              color: Qt.darker(Commons.Color.popups.text, 1.5)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+              width: parent.width
+            }
+          }
+
+          Row {
+            id: buttonsRow
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(4)
+
+            Button {
+              text: strings.t("button.connect")
+              foreground: Commons.Color.popups.text
+              accent: Commons.Color.accent
+              onClicked: root.connectConn(modelData)
+            }
+            Button {
+              text: "󰏫"
+              tooltipText: strings.t("button.edit")
+              foreground: Commons.Color.popups.text
+              accent: Commons.Color.accent
+              onClicked: root.openForm(index)
+            }
+            Button {
+              text: "󰆴"
+              tooltipText: strings.t("button.delete")
+              foreground: Commons.Color.popups.text
+              accent: Commons.Color.accent
+              onClicked: root.deleteConn(index)
+            }
+          }
+        }
+      }
+
+      Button {
+        width: parent.width
+        leftAlign: true
+        bordered: true
+        text: strings.t("button.add")
+        iconText: "󰐕"
+        foreground: Commons.Color.popups.text
+        accent: Commons.Color.accent
+        onClicked: root.openForm(-1)
+      }
+    }
+  }
+
+  Component {
+    id: formComponent
+    Column {
+      width: parent.width
+      spacing: Style.space(6)
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.name")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: nameField
+          width: parent.width
+          text: root.draftName
+          onTextChanged: root.draftName = text
+          placeholderText: strings.t("field.name.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.server")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: serverField
+          width: parent.width
+          text: root.draftServer
+          onTextChanged: root.draftServer = text
+          placeholderText: strings.t("field.server.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+        Text {
+          textFormat: Text.PlainText
+          visible: root.connectAttempted && !root.serverOk()
+          text: strings.t("error.server")
+          color: Commons.Color.urgent
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+          width: parent.width
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.username")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: usernameField
+          width: parent.width
+          text: root.draftUsername
+          onTextChanged: root.draftUsername = text
+          placeholderText: strings.t("field.username.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.password")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        Row {
+          width: parent.width
+          spacing: Style.space(4)
+          TextField {
+            id: passwordField
+            width: parent.width - showButton.width - parent.spacing
+            text: root.draftPassword
+            onTextChanged: root.draftPassword = text
+            password: true
+            revealed: root.passwordRevealed
+            placeholderText: strings.t("field.password.placeholder")
+            foreground: Commons.Color.popups.text
+            accent: Commons.Color.accent
+          }
+          Button {
+            id: showButton
+            text: root.passwordRevealed ? strings.t("field.password.hide") : strings.t("field.password.show")
+            foreground: Commons.Color.popups.text
+            accent: Commons.Color.accent
+            onClicked: root.passwordRevealed = !root.passwordRevealed
+          }
+        }
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.password.note")
+          color: Qt.darker(Commons.Color.popups.text, 1.7)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+          width: parent.width
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.domain")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: domainField
+          width: parent.width
+          text: root.draftDomain
+          onTextChanged: root.draftDomain = text
+          placeholderText: strings.t("field.domain.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.geometry")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: geometryField
+          width: parent.width
+          text: root.draftGeometry
+          onTextChanged: root.draftGeometry = text
+          placeholderText: strings.t("field.geometry.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+      }
+
+      Column {
+        width: parent.width
+        spacing: Style.space(2)
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("field.keyboard")
+          color: Qt.darker(Commons.Color.popups.text, 1.4)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+        TextField {
+          id: keyboardField
+          width: parent.width
+          text: root.draftKeyboard
+          onTextChanged: root.draftKeyboard = text
+          placeholderText: strings.t("field.keyboard.placeholder")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+        }
+      }
+
+      Toggle {
+        width: parent.width
+        label: strings.t("field.fullscreen")
+        description: strings.t("field.fullscreen.description")
+        checked: root.draftFullscreen
+        foreground: Commons.Color.popups.text
+        accent: Commons.Color.accent
+        onClicked: root.draftFullscreen = !root.draftFullscreen
+      }
+
+      Row {
+        width: parent.width
+        spacing: Style.space(6)
+
+        Button {
+          text: strings.t("button.connect")
+          bordered: true
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+          onClicked: root.connectDraft()
+        }
+        Button {
+          text: strings.t("button.save")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+          onClicked: root.saveDraft()
+        }
+        Button {
+          text: strings.t("button.cancel")
+          foreground: Commons.Color.popups.text
+          accent: Commons.Color.accent
+          onClicked: root.showList()
+        }
+      }
+    }
+  }
+}

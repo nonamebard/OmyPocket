@@ -1,5 +1,5 @@
 pkgname=omypocket
-pkgver=1.0.1a
+pkgver=1.1.1a
 pkgrel=1
 pkgdesc='SSH into an Android phone, built for Omarchians'
 arch=('x86_64' 'aarch64')
