@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
         QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-        QGuiApplication::setApplicationVersion(QStringLiteral("1.1.1a"));
+        QGuiApplication::setApplicationVersion(QStringLiteral("1.2.2a"));
         Translator translator;
         app.installTranslator(&translator);
         return runCli(arguments);
@@ -66,7 +66,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(count, av.data());
     QGuiApplication::setApplicationName(QStringLiteral("omypocket"));
-    QGuiApplication::setApplicationVersion(QStringLiteral("1.0.1a"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("1.2.2a"));
     QGuiApplication::setOrganizationName(QStringLiteral("omypocket"));
     // Matches the window to omypocket.desktop, so the compositor and the launcher
     // pick up the installed icon. The bundled copy is used before install.
@@ -84,6 +84,9 @@ int main(int argc, char *argv[])
     Appearance appearance;
     Backend backend(phoneConfigPath());
     Link link;
+    // Bring a pre-encryption config forward to the shared location before the
+    // Rdp object loads, so its first read already sees the migrated file.
+    migrateLegacyRdpConfig();
     Rdp rdp(rdpConfigPath());
     // Make the bundled Omarchy bar plugin available. Ignore failure silently:
     // the app still works without the bar launcher.

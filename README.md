@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml/badge.svg)](https://github.com/nonamebard/OmyPocket/actions/workflows/ci.yml)
 
-OmyPocket v1.1.1a — built for Omarchians with Care.
+OmyPocket v1.2.2a — built for Omarchians with Care.
 
 SSH into the Android phone in your pocket. Termux is already running `sshd`. OmyPocket opens the session the fast way: over USB when a phone is plugged in and authorized, and over the saved Wi-Fi address otherwise.
 
@@ -40,7 +40,7 @@ Ping checks another machine from this computer and shows the round trip when the
 
 The Mstsc tab opens a Windows remote desktop with FreeRDP. Enter the server (a host or `host:port`), a username and domain, and a password. Leave the password empty and OmyPocket opens FreeRDP in a terminal so it can ask for one. Save the connection to keep it, then press Space to connect.
 
-When FreeRDP is not installed, the tab says so and offers to install it through `pkexec`. Saved connections live in `~/.config/omypocket/rdp.json`, owner-only because it holds passwords.
+When FreeRDP is not installed, the tab says so and offers to install it through `pkexec`. Saved connections live in `~/.local/state/omarchy/settings/rdp.json`, AES-256-GCM encrypted with a key derived from the machine id and shared with the bar plugin.
 
 ## Remote Desktop bar plugin
 

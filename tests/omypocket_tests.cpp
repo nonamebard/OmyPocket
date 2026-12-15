@@ -449,12 +449,63 @@ private slots:
         QCOMPARE(loadConnections(path).size(), 1);
     }
 
+    void rdpEncryptsConnectionsAtRest()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("rdp.json");
+        RdpConnection one;
+        one.name = QStringLiteral("Vault");
+        one.server = QStringLiteral("10.0.0.5");
+        one.username = QStringLiteral("admin");
+        one.password = QStringLiteral("super-secret-password");
+        QString error;
+        QVERIFY2(saveConnections(path, {one}, &error), qPrintable(error));
+
+        QFile raw(path);
+        QVERIFY(raw.open(QIODevice::ReadOnly));
+        const QByteArray bytes = raw.readAll();
+        QVERIFY(bytes.startsWith("OMPRDP01"));
+        QVERIFY(!bytes.contains("super-secret-password"));
+        QVERIFY(!bytes.contains("10.0.0.5"));
+
+        const QVector<RdpConnection> loaded = loadConnections(path);
+        QCOMPARE(loaded.size(), 1);
+        QCOMPARE(loaded.first().password, QStringLiteral("super-secret-password"));
+    }
+
+    void rdpCorruptedFileLoadsEmpty()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("rdp.json");
+        RdpConnection one;
+        one.server = QStringLiteral("host");
+        one.username = QStringLiteral("admin");
+        one.password = QStringLiteral("pw");
+        QString error;
+        QVERIFY(saveConnections(path, {one}, &error));
+
+        // Flip a byte in the ciphertext (past the 8-byte magic and 12-byte
+        // nonce): GCM authentication must then fail and load nothing.
+        QFile raw(path);
+        QVERIFY(raw.open(QIODevice::ReadWrite));
+        raw.seek(20);
+        char byte = 0;
+        QCOMPARE(raw.read(&byte, 1), qint64(1));
+        raw.seek(20);
+        byte = char(byte ^ 0x01);
+        QCOMPARE(raw.write(&byte, 1), qint64(1));
+        raw.close();
+
+        QVERIFY(loadConnections(path).isEmpty());
+    }
+
     void rdpConnectsAndSaves()
     {
         QTemporaryDir dir;
         RdpConnection launched;
         RdpTools tools;
         tools.freerdp = QStringLiteral("/usr/bin/xfreerdp3");
+        tools.tcp = [](const QString &, int) { return true; };
         tools.launch = [&](const RdpConnection &connection, QString *) {
             launched = connection;
             return true;
@@ -474,6 +525,33 @@ private slots:
         rdp.connectNow();
         QCOMPARE(rdp.error(), QString("Set the server address."));
         QVERIFY(launched.server.isEmpty());
+    }
+
+    void rdpRefusesWhenPortClosed()
+    {
+        QTemporaryDir dir;
+        RdpConnection launched;
+        RdpTools tools;
+        tools.freerdp = QStringLiteral("/usr/bin/xfreerdp3");
+        QString probedHost;
+        int probedPort = 0;
+        tools.tcp = [&](const QString &host, int port) {
+            probedHost = host;
+            probedPort = port;
+            return false;
+        };
+        tools.launch = [&](const RdpConnection &connection, QString *) {
+            launched = connection;
+            return true;
+        };
+        Rdp rdp(dir.filePath("rdp.json"), tools, false);
+        rdp.setServer(QStringLiteral("10.70.1.222"));
+        rdp.setUsername(QStringLiteral("VarianInstaller"));
+        rdp.connectNow();
+        QCOMPARE(probedHost, QString("10.70.1.222"));
+        QCOMPARE(probedPort, 3389);
+        QCOMPARE(rdp.error(), QString("Cannot connect: port 3389 on 10.70.1.222 is closed."));
+        QVERIFY(launched.server.isEmpty()); // never launched
     }
 
     void rdpBarPluginInstallsAndUpdates()

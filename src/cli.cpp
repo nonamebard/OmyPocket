@@ -1,6 +1,7 @@
 #include "cli.h"
 
 #include "phone.h"
+#include "rdp.h"
 #include "system.h"
 
 #include <QCommandLineParser>
@@ -14,6 +15,7 @@
 #include <QSaveFile>
 #include <QTextStream>
 
+#include <cstdio>
 #include <unistd.h>
 
 namespace {
@@ -293,6 +295,37 @@ int skill(const QStringList &arguments)
     return 0;
 }
 
+int rdpCommand(const QStringList &arguments)
+{
+    const QString action = arguments.value(2);
+    if (action == QLatin1String("export")) {
+        migrateLegacyRdpConfig();
+        QTextStream(stdout) << connectionsToJson(loadConnections(rdpConfigPath()));
+        return 0;
+    }
+    if (action == QLatin1String("import")) {
+        migrateLegacyRdpConfig();
+        QFile in;
+        if (!in.open(stdin, QIODevice::ReadOnly))
+            return fail(text("Could not read the connections."), false);
+        const QByteArray body = in.readAll();
+        QString error;
+        if (!saveConnections(rdpConfigPath(), connectionsFromJson(body), &error))
+            return fail(text("Could not save the connections: %1").arg(error), false);
+        return 0;
+    }
+    if (action == QLatin1String("reachable")) {
+        const QString server = arguments.value(3);
+        QString host;
+        int port = 3389;
+        if (!splitRdpServer(server, &host, &port))
+            return 1;
+        return tcpOpen(host, port, 1500) ? 0 : 1;
+    }
+    printErr(text("Use omypocket rdp export, import, or reachable <server>."));
+    return 1;
+}
+
 int help(const QStringList &arguments)
 {
     const QString topic = arguments.value(2);
@@ -314,12 +347,15 @@ QString cliSummary()
         "  connect [--usb|--wifi] [--print] [--json]\n"
         "                                  Forward and connect, or print the command\n"
         "  skill [install]                 Print the agent skill, or install it\n"
+        "  rdp export                      Print the saved RDP connections\n"
+        "  rdp import                      Replace them from JSON on stdin\n"
+        "  rdp reachable <server>          Exit 0 when the RDP port is open\n"
         "  help [command]                  List commands");
 }
 
 bool isCliCommand(const QString &word)
 {
-    return QStringList{QStringLiteral("status"), QStringLiteral("connect"), QStringLiteral("skill"), QStringLiteral("help")}
+    return QStringList{QStringLiteral("status"), QStringLiteral("connect"), QStringLiteral("skill"), QStringLiteral("rdp"), QStringLiteral("help")}
         .contains(word);
 }
 
@@ -332,5 +368,7 @@ int runCli(const QStringList &arguments)
         return connectPhone(arguments);
     if (command == QLatin1String("skill"))
         return skill(arguments);
+    if (command == QLatin1String("rdp"))
+        return rdpCommand(arguments);
     return help(arguments);
 }
