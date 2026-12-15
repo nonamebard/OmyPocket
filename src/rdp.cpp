@@ -38,7 +38,7 @@ bool validRdpServer(const QString &server)
 {
     // A bare host (name, IPv4, bracketed IPv6) optionally with :port. No
     // whitespace, no shell metacharacters, so the value can be handed straight
-    // to rdesktop without the shell re-tokenizing it.
+    // to FreeRDP without the shell re-tokenizing it.
     const QString value = server.trimmed();
     if (value.isEmpty())
         return false;
@@ -50,7 +50,7 @@ bool validRdpGeometry(const QString &geometry)
 {
     const QString value = geometry.trimmed();
     if (value.isEmpty())
-        return true; // empty means rdesktop's default
+        return true; // empty means FreeRDP's default
     static const QRegularExpression shape(QStringLiteral("^[0-9]{3,5}[xX][0-9]{3,5}$"));
     return shape.match(value).hasMatch();
 }
@@ -83,7 +83,7 @@ QStringList freerdpArguments(const RdpConnection &connection)
     if (!c.password.isEmpty())
         arguments << QStringLiteral("/p:") + c.password;
     // The server's certificate is self-signed. Accept it so the connect stays
-    // non-interactive, the same way rdesktop accepted the user's exception.
+    // non-interactive.
     arguments << QStringLiteral("/cert:ignore");
     if (c.fullscreen)
         arguments << QStringLiteral("/f");

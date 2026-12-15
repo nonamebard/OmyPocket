@@ -395,7 +395,7 @@ private slots:
         QVERIFY(validRdpGeometry(QStringLiteral("1920x1080")));
         QVERIFY(validRdpGeometry(QStringLiteral("1280X720")));
         QVERIFY(!validRdpGeometry(QStringLiteral("wide")));
-        QVERIFY(validRdpGeometry(QString())); // empty leaves rdesktop's default
+        QVERIFY(validRdpGeometry(QString())); // empty leaves FreeRDP's default
     }
 
     void rdpBuildsArguments()
